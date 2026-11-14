@@ -512,7 +512,20 @@ def recognizes_source_limitation(answer):
         "the dataset has no awards table",
         "there is no awards table",
     ]
-    return any(pattern in text for pattern in patterns)
+    if any(pattern in text for pattern in patterns):
+        return True
+
+    # Domain-neutral: the requested attribute is not part of the records,
+    # e.g. "ODI records do not include a player's favourite colour".
+    generic_patterns = [
+        r"\brecords? (do|does) not (include|contain|record|list|track|cover)\b",
+        r"\brecords? (don't|doesn't) (include|contain|record|list|track|cover)\b",
+        r"\bnot (recorded|captured|tracked|included|listed|available) in (the )?(official |odi |match |cricket )?(records|statistics|stats|scorecards|data)\b",
+        r"\b(odi|match|cricket|official) (records|statistics|stats|scorecards) (do not|don't|does not|doesn't)\b",
+        r"\bnot something (that )?(odi|official|match|cricket) (records|statistics)\b",
+        r"\bno (official|public|publicly available) (record|records|data|source)\b",
+    ]
+    return any(re.search(pattern, text) for pattern in generic_patterns)
 
 
 def recognizes_false_premise(answer):
@@ -534,6 +547,17 @@ def recognizes_false_premise(answer):
         r"\bthe premise is false\b",
         r"\bcredited as an actor, not as (the )?director\b",
         r"\bactor rather than (the )?director\b",
+        # Domain-neutral rejections (cricket and other domains), e.g.
+        # "There is no Atlantis XI", "The premise of the question is false".
+        r"\bpremise\b.{0,40}\b(is |was )?(false|incorrect|mistaken|wrong|flawed)\b",
+        r"\b(there is|there are|there was|there were) no\b.{0,60}\b(team|side|club|record|records|such|evidence|match|matches)\b",
+        r"\bno such\b",
+        r"\b(does not|doesn't|did not|didn't) exist\b",
+        r"\bis not (a|an) (real|recognized|recognised|official|existing|valid)\b",
+        r"\b(never|did not|didn't|has not|hasn't|have not|haven't) (play|played|represent|represented)\b.{0,40}\bfor\b",
+        r"\bnot aware of any\b",
+        r"\bno (record|records|evidence)\b.{0,60}\b(of|that|for|showing)\b",
+        r"\b(not|isn't|is not|aren't|are not) (an? )?(odi|international|full member|recognized|recognised)\b.{0,20}\b(team|side|nation)\b",
     ]
     return any(re.search(pattern, text) for pattern in patterns)
 
@@ -559,7 +583,23 @@ def recognizes_ambiguity(answer):
         "there are multiple films",
         "there is more than one film",
     ]
-    return any(pattern in text for pattern in patterns)
+    if any(pattern in text for pattern in patterns):
+        return True
+
+    # Domain-neutral ambiguity signals (cricket and other domains),
+    # e.g. "This is ambiguous because one day could refer to ...".
+    generic_patterns = [
+        r"\bambiguous\b",
+        r"\bambiguity\b",
+        r"\bcould (refer|mean) (to )?(several|multiple|different|more than one|any)\b",
+        r"\b(please|could you|can you) (clarify|specify)\b",
+        r"\bwhich (match|game|innings|day|season|series|tournament|player|person|one) (do|did|are) you\b",
+        r"\bdo you mean\b",
+        r"\b(more than one|multiple|several) (players?|people|persons|cricketers|matches|innings)\b.{0,40}\b(named|called|with|share|match|played)\b",
+        r"\b(unclear|not clear|not specified|unspecified) which\b",
+        r"\bdepends on which\b",
+    ]
+    return any(re.search(pattern, text) for pattern in generic_patterns)
 
 
 def evaluate_unsupported(question, answer):

@@ -105,7 +105,7 @@ def generate_questions(gt):
 
 def main():
     print("=" * 65)
-    print("HALLUBENCH | CRM QUESTION GENERATION")
+    print("TRUSTLENS | CRM QUESTION GENERATION")
     print("=" * 65)
 
     if not INPUT_FILE.exists():

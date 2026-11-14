@@ -4,7 +4,7 @@ Download the Customer Support on Twitter dataset from Kaggle.
 Source:
 https://www.kaggle.com/datasets/thoughtvector/customer-support-on-twitter
 
-Run from the HalluBench project root:
+Run from the TrustLens project root:
     python collection/crm/download_twitter_support.py
 
 Optional:
@@ -235,7 +235,7 @@ def main() -> int:
     args = parser.parse_args()
 
     print("=" * 68)
-    print("HALLUBENCH | CRM DATASET COLLECTION")
+    print("TRUSTLENS | CRM DATASET COLLECTION")
     print("=" * 68)
     print(f"Project root: {ROOT}")
     print(f"Raw data dir: {RAW_DIR}")

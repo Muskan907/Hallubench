@@ -13,7 +13,7 @@ EXCLUDED = {"other_or_unclassified"}
 
 def main():
     print("=" * 65)
-    print("HALLUBENCH | CRM ATTRIBUTE EVIDENCE EXTRACTION")
+    print("TRUSTLENS | CRM ATTRIBUTE EVIDENCE EXTRACTION")
     print("=" * 65)
 
     counts = Counter()

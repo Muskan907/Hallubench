@@ -1,4 +1,4 @@
-# HalluBench Cinema Integration Patch
+# TrustLens Cinema Integration Patch
 
 ## Files
 - `models/run_models.py`: adds cinema prompt handling and resolves IMDb title IDs to readable titles using the local SQLite database. It does not pass accepted answers or ground-truth values to the model.

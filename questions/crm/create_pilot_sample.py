@@ -48,7 +48,7 @@ def main():
     rng = random.Random(SEED)
 
     print("=" * 65)
-    print("HALLUBENCH | CRM PILOT SAMPLE GENERATION")
+    print("TRUSTLENS | CRM PILOT SAMPLE GENERATION")
     print("=" * 65)
 
     if not GT_FILE.exists() or not QUESTIONS_FILE.exists():

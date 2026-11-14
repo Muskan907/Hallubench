@@ -12,7 +12,7 @@ BASE_URL = "https://api.nobelprize.org/2.1/laureates"
 
 HEADERS = {
     "Accept": "application/json",
-    "User-Agent": "Mozilla/5.0 HalluBench/1.0 (research benchmark)"
+    "User-Agent": "Mozilla/5.0 TrustLens/1.0 (research benchmark)"
 }
 
 PER_PAGE = 100

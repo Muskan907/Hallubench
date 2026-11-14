@@ -19,7 +19,7 @@ EXPECTED_TYPES = {
 
 def main():
     print("=" * 65)
-    print("HALLUBENCH | CRM QUESTION VALIDATION")
+    print("TRUSTLENS | CRM QUESTION VALIDATION")
     print("=" * 65)
 
     if not GT_FILE.exists() or not Q_FILE.exists():

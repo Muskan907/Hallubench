@@ -24,7 +24,7 @@ def main():
 
     headers = {
         "Accept": "application/sparql-results+json",
-        "User-Agent": "HalluBench/1.0 (research benchmark)"
+        "User-Agent": "TrustLens/1.0 (research benchmark)"
     }
 
     for attempt in range(3):

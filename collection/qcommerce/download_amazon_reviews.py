@@ -111,7 +111,7 @@ def collect_category(label, source_category):
 
 def main():
     print("=" * 60)
-    print("HALLUBENCH - QUICK COMMERCE DATA COLLECTION")
+    print("TRUSTLENS - QUICK COMMERCE DATA COLLECTION")
     print("=" * 60)
 
     for label, source_category in CATEGORIES.items():

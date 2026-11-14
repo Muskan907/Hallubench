@@ -31,7 +31,7 @@ OUTPUT_FILE = RAW_DIR / "odis_json.zip"
 
 def download_dataset():
     print("=" * 60)
-    print("HalluBench - Cricket Data Collection")
+    print("TrustLens - Cricket Data Collection")
     print("=" * 60)
 
     print("\nSource:")
@@ -42,7 +42,7 @@ def download_dataset():
     response = requests.get(
         SOURCE_URL,
         headers={
-            "User-Agent": "HalluBench/1.0 research benchmark"
+            "User-Agent": "TrustLens/1.0 research benchmark"
         },
         timeout=120
     )

@@ -30,3 +30,9 @@ data/final/
 .idea/
 .DS_Store
 Thumbs.db
+# Web application
+frontend/node_modules/
+frontend/dist/
+
+# Generated sheets that contain dataset text (licensing)
+chatapps/*.csv

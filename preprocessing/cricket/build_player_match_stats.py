@@ -66,7 +66,7 @@ def load_json(path):
 def main():
 
     print("=" * 70)
-    print("HalluBench - Cricket Player-Match Statistics")
+    print("TrustLens - Cricket Player-Match Statistics")
     print("=" * 70)
 
     print(f"Temporal cutoff: {CUTOFF_DATE}")

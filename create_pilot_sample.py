@@ -152,7 +152,7 @@ def main():
         json.dump(manifest, file, indent=2, ensure_ascii=False)
 
     print("=" * 65)
-    print("HalluBench | Stratified Cricket Pilot Sample")
+    print("TrustLens | Stratified Cricket Pilot Sample")
     print("=" * 65)
     print(f"Source questions: {len(questions):,}")
     print(f"Pilot questions:  {len(selected):,}")

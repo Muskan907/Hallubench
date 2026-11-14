@@ -1,6 +1,9 @@
+
+
 import argparse
 import json
 import os
+import sys
 import time
 import sqlite3
 from functools import lru_cache
@@ -26,6 +29,7 @@ DOMAIN_QUESTION_FILES = {
     "crm": ROOT / "data/final/crm/questions.jsonl",
     "cinema": ROOT / "data/final/cinema/questions.jsonl",
     "scientists": ROOT / "data/final/scientists/questions.jsonl",
+    "smartphones": ROOT / "data/final/smartphones/questions.jsonl",
 }
 
 SYSTEM_PROMPT = """
@@ -50,6 +54,26 @@ PROVIDERS = {
         "model_env": "OPENAI_MODEL",
         "base_url_env": "OPENAI_BASE_URL",
     },
+    "openrouter_deepseek": {
+        "key_env": "OPENROUTER_API_KEY",
+        "model_env": "OPENROUTER_DEEPSEEK_MODEL",
+        "base_url_env": "OPENROUTER_BASE_URL",
+    },
+    "openrouter_qwen": {
+        "key_env": "OPENROUTER_API_KEY",
+        "model_env": "OPENROUTER_QWEN_MODEL",
+        "base_url_env": "OPENROUTER_BASE_URL",
+    },
+    "openrouter_nemotron35": {
+        "key_env": "OPENROUTER_API_KEY",
+        "model_env": "OPENROUTER_NEMOTRON35_MODEL",
+        "base_url_env": "OPENROUTER_BASE_URL",
+    },
+    "openrouter_flint": {
+        "key_env": "OPENROUTER_API_KEY",
+        "model_env": "OPENROUTER_FLINT_MODEL",
+        "base_url_env": "OPENROUTER_BASE_URL",
+    },
     "gemini": {
         "key_env": "GEMINI_API_KEY",
         "model_env": "GEMINI_MODEL",
@@ -73,7 +97,52 @@ PROVIDERS = {
         "model_env": "QWEN_MODEL",
         "base_url_env": "QWEN_BASE_URL",
     },
+    "groq": {
+        "key_env": "GROQ_API_KEY",
+        "model_env": "GROQ_MODEL",
+        "base_url_env": "GROQ_BASE_URL",
+    },
+    # Free-model study line-up (one model per provider key).
+    "groq_gptoss120b": {
+        "key_env": "GROQ_API_KEY",
+        "model_env": "GROQ_GPTOSS120B_MODEL",
+        "base_url_env": "GROQ_BASE_URL",
+    },
+    "groq_qwen": {
+        "key_env": "GROQ_API_KEY",
+        "model_env": "GROQ_QWEN_MODEL",
+        "base_url_env": "GROQ_BASE_URL",
+    },
+    "openrouter_nemotron_ultra": {
+        "key_env": "OPENROUTER_API_KEY",
+        "model_env": "OPENROUTER_NEMOTRON_ULTRA_MODEL",
+        "base_url_env": "OPENROUTER_BASE_URL",
+    },
+    "openrouter_gemma": {
+        "key_env": "OPENROUTER_API_KEY",
+        "model_env": "OPENROUTER_GEMMA_MODEL",
+        "base_url_env": "OPENROUTER_BASE_URL",
+    },
+    # Gemma served directly by the Gemini API (free tier); used instead of
+    # openrouter_gemma, which is frequently rate-limited upstream.
+    "gemini_gemma": {
+        "key_env": "GEMINI_API_KEY",
+        "model_env": "GEMINI_GEMMA_MODEL",
+    },
 }
+
+# Providers reached through Google's Gemini API.
+GEMINI_API_PROVIDERS = {"gemini", "gemini_gemma"}
+
+# Providers reached through an OpenAI-compatible chat-completions API.
+OPENAI_COMPATIBLE_PROVIDERS = {
+    name for name in PROVIDERS
+    if name not in GEMINI_API_PROVIDERS and name != "claude"
+}
+
+# Providers that serve reasoning models, which need a larger output budget
+# so the final answer is not truncated after the reasoning phase.
+REASONING_PREFIXES = ("openrouter_", "groq")
 
 
 # ============================================================
@@ -161,6 +230,11 @@ User question:
 
 Answer the question directly.
 """.strip()
+
+    # Fully specified prompts (e.g. forecasting tasks) bypass the
+    # factual-benchmark template.
+    if question.get("prompt_text"):
+        return str(question["prompt_text"]).strip()
 
     question_text = question.get("question", "")
     domain = question.get("domain", "")
@@ -604,6 +678,16 @@ def extract_openai_usage(response):
         if value is not None:
             result[field] = value
 
+    # OpenRouter may expose reasoning-token details and request cost.
+    completion_details = getattr(usage, "completion_tokens_details", None)
+    reasoning_tokens = getattr(completion_details, "reasoning_tokens", None)
+    if reasoning_tokens is not None:
+        result["reasoning_tokens"] = reasoning_tokens
+
+    cost = getattr(usage, "cost", None)
+    if cost is not None:
+        result["cost"] = cost
+
     return result or None
 
 
@@ -665,6 +749,8 @@ def is_retryable_error(error):
         "500 internal",
         "502",
         "504",
+        "timed out",
+        "timeout",
     )
 
     return any(marker in message for marker in temporary_markers)
@@ -727,6 +813,8 @@ def call_openai_compatible(
 
     client_kwargs = {
         "api_key": api_key,
+        # Without a timeout a stalled free-tier request blocks the run.
+        "timeout": float(os.getenv("REQUEST_TIMEOUT_SECONDS", "180")),
     }
 
     if base_url:
@@ -735,6 +823,16 @@ def call_openai_compatible(
     client = OpenAI(**client_kwargs)
 
     prompt = build_prompt(question)
+
+    # Reasoning models may use a substantial part of the completion
+    # budget before emitting their final answer. Keep this configurable.
+    max_output_tokens = int(
+        os.getenv(
+            "OPENROUTER_MAX_TOKENS" if provider.startswith("openrouter_")
+            else "MODEL_MAX_TOKENS",
+            "4000" if provider.startswith(REASONING_PREFIXES) else "1000",
+        )
+    )
 
     response = client.chat.completions.create(
         model=model,
@@ -749,13 +847,24 @@ def call_openai_compatible(
             },
         ],
         temperature=0,
-        max_tokens=1000,
+        max_tokens=max_output_tokens,
     )
 
-    answer = response.choices[0].message.content
+    message = response.choices[0].message
+    answer = message.content
     usage = extract_openai_usage(response)
 
-    return answer, usage
+    # Some reasoning models can spend the entire completion budget on
+    # reasoning and return no user-facing final answer.
+    if answer is None or not str(answer).strip():
+        finish_reason = getattr(response.choices[0], "finish_reason", None)
+        raise RuntimeError(
+            "Model returned no final answer content "
+            f"(finish_reason={finish_reason}). Increase the output-token "
+            "limit or retry with a suitable model configuration."
+        )
+
+    return str(answer).strip(), usage
 
 
 # ============================================================
@@ -767,20 +876,34 @@ def call_gemini(api_key, model, question):
     from google import genai
     from google.genai import types
 
-    client = genai.Client(api_key=api_key)
+    # HttpOptions timeout is in milliseconds. Without it a stalled
+    # request can hang indefinitely.
+    timeout_ms = int(float(os.getenv("REQUEST_TIMEOUT_SECONDS", "180")) * 1000)
+    client = genai.Client(
+        api_key=api_key,
+        http_options=types.HttpOptions(timeout=timeout_ms),
+    )
 
     prompt = build_prompt(question)
 
+    # Gemini 3.x models think before answering; a small budget can be
+    # consumed entirely by thinking and leave an empty answer.
     response = client.models.generate_content(
         model=model,
         contents=prompt,
         config=types.GenerateContentConfig(
             temperature=0,
-            max_output_tokens=1000,
+            max_output_tokens=int(os.getenv("GEMINI_MAX_TOKENS", "4000")),
         ),
     )
 
-    answer = response.text or ""
+    answer = (response.text or "").strip()
+
+    if not answer:
+        raise RuntimeError(
+            "Model returned no final answer content. Increase "
+            "GEMINI_MAX_TOKENS or retry."
+        )
     usage = None
 
     metadata = getattr(response, "usage_metadata", None)
@@ -883,7 +1006,7 @@ def call_model(
     question,
 ):
 
-    if provider == "gemini":
+    if provider in GEMINI_API_PROVIDERS:
         return call_gemini(
             api_key=api_key,
             model=model,
@@ -897,7 +1020,7 @@ def call_model(
             question=question,
         )
 
-    if provider in ("openai", "grok", "deepseek", "qwen"):
+    if provider in OPENAI_COMPATIBLE_PROVIDERS:
         return call_openai_compatible(
             provider=provider,
             api_key=api_key,
@@ -934,7 +1057,6 @@ def run_provider(
     model = os.getenv(config["model_env"])
 
     base_url = None
-
     if "base_url_env" in config:
         base_url = os.getenv(config["base_url_env"])
 
@@ -946,6 +1068,18 @@ def run_provider(
     if not model:
         raise RuntimeError(
             f"{config['model_env']} is missing from .env"
+        )
+
+    # Guardrail: only explicitly free OpenRouter model IDs are allowed.
+    if provider.startswith("openrouter_") and not model.endswith(":free"):
+        raise RuntimeError(
+            "OpenRouter safety check: model ID must end with ':free'. "
+            "Paid model IDs are blocked."
+        )
+
+    if provider.startswith("openrouter_") and not base_url:
+        raise RuntimeError(
+            "OPENROUTER_BASE_URL is missing from .env"
         )
 
     output_path = (
@@ -978,10 +1112,17 @@ def run_provider(
     quota_exhausted = False
 
     if request_delay is None:
-
-        if provider == "gemini":
+        if provider in GEMINI_API_PROVIDERS:
             request_delay = float(
                 os.getenv("GEMINI_REQUEST_INTERVAL_SECONDS", "15")
+            )
+        elif provider.startswith("openrouter_"):
+            request_delay = float(
+                os.getenv("OPENROUTER_REQUEST_INTERVAL_SECONDS", "4")
+            )
+        elif provider.startswith("groq"):
+            request_delay = float(
+                os.getenv("GROQ_REQUEST_INTERVAL_SECONDS", "2")
             )
         else:
             request_delay = float(
@@ -1130,8 +1271,14 @@ def run_provider(
 
 def main():
 
+    # Windows consoles default to cp1252, which cannot print characters
+    # such as U+2011 that models emit; printing them crashed runs.
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+
     parser = argparse.ArgumentParser(
-        description="HalluBench multi-model response collector"
+        description="TrustLens multi-model response collector"
     )
 
     parser.add_argument(
@@ -1204,7 +1351,7 @@ def main():
         questions_file = DOMAIN_QUESTION_FILES[args.domain]
 
     print()
-    print("HalluBench Model Response Collector")
+    print("TrustLens Model Response Collector")
     print("=" * 70)
     print(f"Domain:         {args.domain}")
     print(f"Questions file: {questions_file}")

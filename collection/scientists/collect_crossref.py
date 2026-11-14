@@ -40,7 +40,7 @@ def main():
                 response = requests.get(
                     URL,
                     params=params,
-                    headers={"User-Agent": "HalluBench/1.0 (scientists benchmark)"},
+                    headers={"User-Agent": "TrustLens/1.0 (scientists benchmark)"},
                     timeout=60
                 )
                 response.raise_for_status()

@@ -33,7 +33,7 @@ def main():
             )
 
     print("=" * 60)
-    print("HalluBench - Temporal Cutoff Audit")
+    print("TrustLens - Temporal Cutoff Audit")
     print("=" * 60)
 
     print(f"Total matches: {len(matches):,}")

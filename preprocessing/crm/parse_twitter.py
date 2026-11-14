@@ -84,7 +84,7 @@ def main():
     digest = hashlib.sha256()
 
     print("=" * 65)
-    print("HALLUBENCH | CRM MESSAGE PARSING")
+    print("TRUSTLENS | CRM MESSAGE PARSING")
     print("=" * 65)
 
     print(f"Input:  {INPUT_FILE}")

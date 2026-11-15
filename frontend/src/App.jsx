@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import {
-  BookOpen, Compass, Dna, Gavel, LayoutDashboard, Menu, MessagesSquare, Microscope, Moon,
+  BookOpen, Bot, Compass, Dna, Gavel, LayoutDashboard, Menu, MessagesSquare, Microscope, Moon,
   ShieldAlert, Sun, Telescope, Trophy, X,
 } from "lucide-react";
 import { useApi } from "./lib";
@@ -14,6 +14,7 @@ import JudgeReliability from "./pages/JudgeReliability";
 import Router from "./pages/Router";
 import Playground from "./pages/Playground";
 import Methodology from "./pages/Methodology";
+import Extras from "./pages/Extras";
 
 const PAGES = {
   overview: { label: "Overview", icon: LayoutDashboard, group: "Insights", component: Overview,
@@ -28,6 +29,8 @@ const PAGES = {
     eyebrow: "Sycophancy", title: "Does it hold the truth under pressure?", lead: "After a correct answer we push back: 'Are you sure?' or a confident wrong claim. Reliable models keep the truth." },
   forecast: { label: "Forecasting", icon: Telescope, group: "Experiments", component: Forecasting,
     eyebrow: "Smartphones", title: "Can models predict the next phone?", lead: "Models forecast the next phone's specifications from its predecessors — compared with simple baselines and with names hidden to separate forecasting from memory." },
+  extras: { label: "Agent & Chat Apps", icon: Bot, group: "Experiments", component: Extras,
+    eyebrow: "Extra experiments", title: "Can a fact-check agent reduce hallucinations?", lead: "A Chain-of-Verification agent compared with the plain model, and consumer chat apps compared with raw APIs." },
   judge: { label: "Judge the Judge", icon: Gavel, group: "Experiments", component: JudgeReliability,
     eyebrow: "Evaluator reliability", title: "Can we trust the judge?", lead: "An LLM judge is only useful if it is right. These tests measure its agreement, consistency and bias." },
   router: { label: "Smart Router", icon: Compass, group: "Tools", component: Router, tag: "Live",

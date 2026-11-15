@@ -28,6 +28,8 @@ METRIC_FILES = {
     "pressure": "pressure_metrics.json",
     "forecast": "smartphone_forecast_metrics.json",
     "router": "router_domain_classifier.json",
+    "agent": "agent_metrics.json",
+    "chatapps": "chatapp_metrics.json",
 }
 
 DATASET_REPORTS = {

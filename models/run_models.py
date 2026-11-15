@@ -703,6 +703,15 @@ def is_daily_quota_error(error):
 
     message = str(error).lower()
 
+    # Google names the exhausted quota (e.g. "...PerDayPerProjectPerModel..."
+    # vs "...PerMinute..."). Its daily-quota errors ALSO say "retry in Ns",
+    # so check the quota name before the generic temporary markers.
+    compact = message.replace("_", "").replace("-", "")
+    if "perday" in compact or "per day limit" in message:
+        return True
+    if "perminute" in compact:
+        return False
+
     temporary_markers = (
         "per minute",
         "per_minute",

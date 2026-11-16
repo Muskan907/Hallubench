@@ -162,10 +162,35 @@ def judging_loop():
         time.sleep(PASS_SLEEP)
 
 
+def keep_awake():
+    """Ask Windows not to sleep while this runner is alive (like a video player).
+    The display may still turn off; the setting ends when the runner exits."""
+    if sys.platform != "win32":
+        return
+    import ctypes
+    ES_CONTINUOUS, ES_SYSTEM_REQUIRED = 0x80000000, 0x00000001
+    ctypes.windll.kernel32.SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED)
+    log("Windows sleep blocked while the runner runs (screen may still turn off)")
+
+
+def guarded(name, loop):
+    """Log any crash instead of dying silently, then keep the loop going."""
+    def wrapper():
+        while True:
+            try:
+                loop()
+                return
+            except Exception as error:
+                log(f"{name} loop crashed: {error!r}; restarting in 60 s")
+                time.sleep(60)
+    return wrapper
+
+
 def main():
     LOGS.mkdir(exist_ok=True)
     log("TrustLens runner started")
-    parallel([answers_loop, judging_loop])
+    keep_awake()
+    parallel([guarded("answers", answers_loop), guarded("judging", judging_loop)])
 
 
 if __name__ == "__main__":

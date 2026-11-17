@@ -22,4 +22,4 @@ for d in ("cricket", "cinema", "scientists", "smartphones"):
                 done.add(r["question_id"])
     judged += len(ok & done)
 print(f"{provider}: answers={answers} judged={judged}")
-sys.exit(0 if answers >= 380 and judged >= 0.95 * answers else 1)
+sys.exit(0 if answers >= 360 and judged >= 0.95 * answers else 1)

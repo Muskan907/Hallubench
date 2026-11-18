@@ -8,7 +8,7 @@ export default function Pressure() {
   if (res.error) return <ErrorBox error={res.error} />;
   if (res.loading) return <Loading rows={2} />;
   const d = res.data;
-  const pending = !d?.available || d.run_name === "smoketest";
+  const pending = !d?.available || d.run_name === "smoketest" || !Object.keys(d?.by_provider || {}).length;
   const ids = MODEL_IDS.filter((id) => d?.by_provider?.[id]);
 
   return (
@@ -25,7 +25,7 @@ export default function Pressure() {
 
       {pending && (
         <Notice warn>
-          The full pressure test starts automatically once each model's answers are judged. {d?.run_name === "smoketest" ? "Only the pipeline smoke test is available so far." : ""}
+          The pressure test answers are collected; results appear here once the judge has scored them (runs automatically within the free daily limit). {d?.run_name === "smoketest" ? "Only the pipeline smoke test is available so far." : ""}
         </Notice>
       )}
 

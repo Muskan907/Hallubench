@@ -39,7 +39,7 @@ QF = {
 DELAY = {"groq_gptoss120b": 2, "groq_qwen": 2, "gemini": 20, "gemini_gemma": 15,
          "nvidia_mistral": 6, "nvidia_minimax": 6, "nvidia_step": 6, "nvidia_kimi": 6}
 # NVIDIA free API: ~40 requests/minute shared by the whole account.
-PARALLEL_DOMAINS = {"nvidia_kimi"}  # ~100 s per answer, so run its domains side by side
+PARALLEL_DOMAINS = {"nvidia_kimi", "nvidia_mistral", "nvidia_minimax", "nvidia_step"}  # slow thinking models: run domains side by side
 
 _lock = threading.Lock()
 _running = set()  # job keys started by this runner and not finished

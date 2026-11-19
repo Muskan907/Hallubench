@@ -12,7 +12,7 @@ def provider_status():
     result = []
     for name, cfg in PROVIDERS.items():
         key_ok = bool(os.getenv(cfg["key"]))
-        model = os.getenv(cfg["model"], "")
+        model = os.getenv(cfg["model"], "") or cfg.get("default", "")
         result.append({
             "id": name, "configured": key_ok and bool(model),
             "key_configured": key_ok, "model": model or None,

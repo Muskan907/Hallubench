@@ -36,7 +36,7 @@ const PAGES = {
   router: { label: "Smart Router", icon: Compass, group: "Tools", component: Router, tag: "Live",
     eyebrow: "Trust-based routing", title: "Ask a question, get the most reliable model", lead: "TrustLens detects the domain of your question and recommends the model with the best measured record for it." },
   playground: { label: "Playground", icon: MessagesSquare, group: "Tools", component: Playground,
-    eyebrow: "Side by side", title: "Compare models live", lead: "Send one question to all four models and read their answers next to each other." },
+    eyebrow: "Side by side", title: "Compare models live", lead: "Send one question to all eight models and read their answers next to each other." },
   methodology: { label: "Methodology", icon: BookOpen, group: "About", component: Methodology,
     eyebrow: "How it works", title: "Methodology & limitations", lead: "Data sources, definitions, the evaluation pipeline and what the results can and cannot tell you." },
 };
@@ -105,7 +105,7 @@ export default function App() {
         </nav>
         <div className="sidefoot">
           <span><span className={`status-dot ${health.error ? "off" : ""}`} />{health.error ? "API offline" : "API connected"}</span>
-          <span>4 models · 6 domains · free tiers only</span>
+          <span>8 models · 6 domains · free tiers only</span>
         </div>
       </aside>
 

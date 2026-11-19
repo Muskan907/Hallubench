@@ -38,6 +38,10 @@ export const MODELS = {
   groq_qwen: { label: "Qwen 3.8 27B", short: "Qwen", company: "Alibaba", color: "var(--m-qwen)", hex: "#f59e0b" },
   gemini: { label: "Gemini 3.5 Flash-Lite", short: "Gemini", company: "Google", color: "var(--m-gemini)", hex: "#2dd4bf" },
   gemini_gemma: { label: "Gemma 4 26B", short: "Gemma", company: "Google", color: "var(--m-gemma)", hex: "#f472b6" },
+  nvidia_mistral: { label: "Mistral Large 4", short: "Mistral", company: "Mistral AI", color: "#fb7185", hex: "#fb7185" },
+  nvidia_minimax: { label: "MiniMax M3.1 Flash", short: "MiniMax", company: "MiniMax", color: "#a3e635", hex: "#a3e635" },
+  nvidia_step: { label: "Step-5 Preview", short: "Step", company: "StepFun", color: "#38bdf8", hex: "#38bdf8" },
+  nvidia_kimi: { label: "Kimi K3.1 Pro", short: "Kimi", company: "Moonshot AI", color: "#c084fc", hex: "#c084fc" },
 };
 export const MODEL_IDS = Object.keys(MODELS);
 

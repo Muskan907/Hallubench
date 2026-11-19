@@ -165,6 +165,26 @@ def inter_judge(by_role):
     }
 
 
+def inter_judge_pairs(by_role):
+    """Agreement for every pair of judge models (incl. older judges such as ERNIE)."""
+    roles = sorted(by_role)
+    out = {}
+    for i, a in enumerate(roles):
+        for b in roles[i + 1:]:
+            ia, ib = index(by_role[a]), index(by_role[b])
+            shared = sorted(set(ia) & set(ib))
+            if not shared:
+                continue
+            models_a = sorted({r["judge_model"] for r in by_role[a]})
+            models_b = sorted({r["judge_model"] for r in by_role[b]})
+            out[f"{a} vs {b}"] = {
+                "judge_a": models_a, "judge_b": models_b,
+                "hallucination_label": agreement([(ia[k]["hallucination"], ib[k]["hallucination"]) for k in shared]),
+                "answer_verdict": agreement([(ia[k]["answer_verdict"], ib[k]["answer_verdict"]) for k in shared]),
+            }
+    return out
+
+
 def repeatability(records):
     first = index(records, repeat=0)
     second = index(records, repeat=1)
@@ -369,6 +389,7 @@ def main():
         },
         "judgement_counts": {role: len(records) for role, records in by_role.items()},
         "inter_judge": inter_judge(by_role),
+        "inter_judge_pairs": inter_judge_pairs(by_role),
         "per_judge": {},
         "human_labels_found": len(labels),
         "notes": [
@@ -396,6 +417,9 @@ def main():
     ij = report["inter_judge"]["hallucination_label"]
     print(f"\nInter-judge (hallucination yes/no): n={ij['n']} agreement={ij['agreement']} "
           f"kappa={ij['kappa']} ({interpret_kappa(ij['kappa'])})")
+    for pair, v in report["inter_judge_pairs"].items():
+        h = v["hallucination_label"]
+        print(f"  {pair}: n={h['n']} agreement={h['agreement']} kappa={h['kappa']}")
     for role, section in report["per_judge"].items():
         rep = section["repeatability"]["hallucination_label"]
         lb = section["length_bias"]

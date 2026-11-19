@@ -302,7 +302,7 @@ def judge_provider(role):
 def judge_model_id(role):
     config = JUDGES[role]
     model = os.getenv(config["model_env"], config["default_model"]).strip()
-    if judge_provider(role) == "gemini":
+    if judge_provider(role) in ("gemini", "nvidia"):  # free tiers, no paid IDs exist
         return model
     if not model.endswith(":free"):
         raise RuntimeError(
@@ -681,16 +681,27 @@ def call_judge(model, user_prompt, provider="openrouter"):
 
     from openai import OpenAI
 
-    base_url = os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
-    api_key = os.getenv("OPENROUTER_API_KEY")
+    if provider == "nvidia":
+        base_url = os.getenv("NVIDIA_BASE_URL") or "https://integrate.api.nvidia.com/v1"
+        key_env = "NVIDIA_API_KEY"
+    else:
+        base_url = os.getenv("OPENROUTER_BASE_URL", "https://openrouter.ai/api/v1")
+        key_env = "OPENROUTER_API_KEY"
+    api_key = os.getenv(key_env)
     if not api_key:
-        raise RuntimeError("OPENROUTER_API_KEY is missing from .env")
+        raise RuntimeError(f"{key_env} is missing from .env")
 
     client = OpenAI(
         api_key=api_key,
         base_url=base_url,
         timeout=float(os.getenv("REQUEST_TIMEOUT_SECONDS", "180")),
     )
+
+    # NVIDIA-hosted Nemotron: reasoning off (10x faster; the judge prompt
+    # already asks for step-by-step claim checks in its JSON output).
+    extra = {}
+    if provider == "nvidia" and os.getenv("JUDGE_NVIDIA_THINKING", "off").lower() == "off":
+        extra = {"extra_body": {"chat_template_kwargs": {"enable_thinking": False}}}
 
     def request():
         response = client.chat.completions.create(
@@ -701,6 +712,7 @@ def call_judge(model, user_prompt, provider="openrouter"):
             ],
             temperature=0,
             max_tokens=int(os.getenv("JUDGE_MAX_TOKENS", "4000")),
+            **extra,
         )
         content = response.choices[0].message.content
         if not content or not content.strip():

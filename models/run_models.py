@@ -123,6 +123,22 @@ PROVIDERS = {
         "model_env": "OPENROUTER_GEMMA_MODEL",
         "base_url_env": "OPENROUTER_BASE_URL",
     },
+    # NVIDIA build.nvidia.com free endpoints (OpenAI-compatible).
+    **{
+        name: {
+            "key_env": "NVIDIA_API_KEY",
+            "model_env": env,
+            "model_default": default,
+            "base_url_env": "NVIDIA_BASE_URL",
+            "base_url_default": "https://integrate.api.nvidia.com/v1",
+        }
+        for name, env, default in [
+            ("nvidia_mistral", "NVIDIA_MISTRAL_MODEL", "mistralai/mistral-large-4-1t-a52b"),
+            ("nvidia_minimax", "NVIDIA_MINIMAX_MODEL", "minimaxai/minimax-m3.1-flash"),
+            ("nvidia_step", "NVIDIA_STEP_MODEL", "stepfun-ai/step-5-preview"),
+            ("nvidia_kimi", "NVIDIA_KIMI_MODEL", "moonshotai/kimi-k3.1-pro"),
+        ]
+    },
     # Gemma served directly by the Gemini API (free tier); used instead of
     # openrouter_gemma, which is frequently rate-limited upstream.
     "gemini_gemma": {
@@ -142,7 +158,7 @@ OPENAI_COMPATIBLE_PROVIDERS = {
 
 # Providers that serve reasoning models, which need a larger output budget
 # so the final answer is not truncated after the reasoning phase.
-REASONING_PREFIXES = ("openrouter_", "groq")
+REASONING_PREFIXES = ("openrouter_", "groq", "nvidia_")
 
 
 # ============================================================
@@ -1063,11 +1079,11 @@ def run_provider(
     config = PROVIDERS[provider]
 
     api_key = os.getenv(config["key_env"])
-    model = os.getenv(config["model_env"])
+    model = os.getenv(config["model_env"]) or config.get("model_default")
 
     base_url = None
     if "base_url_env" in config:
-        base_url = os.getenv(config["base_url_env"])
+        base_url = os.getenv(config["base_url_env"]) or config.get("base_url_default")
 
     if not api_key:
         raise RuntimeError(

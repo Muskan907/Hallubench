@@ -25,7 +25,8 @@ ROOT = Path(__file__).resolve().parents[1]
 LOGS = ROOT / "logs"
 PY = sys.executable
 PASS_SLEEP = 1200
-PROVIDERS = ["groq_gptoss120b", "groq_qwen", "gemini", "gemini_gemma"]
+PROVIDERS = ["groq_gptoss120b", "groq_qwen", "gemini", "gemini_gemma",
+             "nvidia_mistral", "nvidia_minimax", "nvidia_step", "nvidia_kimi"]
 DOMAINS = ["cricket", "cinema", "scientists", "crm", "qcommerce", "smartphones"]
 QF = {
     "cricket": "data/final/cricket/pilot_sample_100.json",
@@ -35,7 +36,10 @@ QF = {
     "qcommerce": "data/final/qcommerce/pilot_sample_100.json",
     "smartphones": "data/final/smartphones/pilot_sample_100.jsonl",
 }
-DELAY = {"groq_gptoss120b": 2, "groq_qwen": 2, "gemini": 20, "gemini_gemma": 15}
+DELAY = {"groq_gptoss120b": 2, "groq_qwen": 2, "gemini": 20, "gemini_gemma": 15,
+         "nvidia_mistral": 6, "nvidia_minimax": 6, "nvidia_step": 6, "nvidia_kimi": 6}
+# NVIDIA free API: ~40 requests/minute shared by the whole account.
+PARALLEL_DOMAINS = {"nvidia_kimi"}  # ~100 s per answer, so run its domains side by side
 
 _lock = threading.Lock()
 _running = set()  # job keys started by this runner and not finished
@@ -94,13 +98,20 @@ def parallel(funcs):
 
 
 # ------------------------------------------------------------------ answers
+def answer_domain(p, d):
+    if done_count(f"results/responses/{p}_{d}_pilot100.jsonl") < 100:
+        run(f"ans-{p}-{d}",
+            ["models/run_models.py", "--domain", d, "--provider", p, "--questions-file", QF[d],
+             "--limit", "100", "--run-name", f"{d}_pilot100", "--request-delay", str(DELAY[p])],
+            f"main_{p}.log", pattern=f"provider {p} .*run-name {d}_pilot100")
+
+
 def provider_chain(p):
-    for d in DOMAINS:
-        if done_count(f"results/responses/{p}_{d}_pilot100.jsonl") < 100:
-            run(f"ans-{p}-{d}",
-                ["models/run_models.py", "--domain", d, "--provider", p, "--questions-file", QF[d],
-                 "--limit", "100", "--run-name", f"{d}_pilot100", "--request-delay", str(DELAY[p])],
-                f"main_{p}.log", pattern=f"provider {p} .*run-name {d}_pilot100")
+    if p in PARALLEL_DOMAINS:
+        parallel([lambda d=d: answer_domain(p, d) for d in DOMAINS])
+    else:
+        for d in DOMAINS:
+            answer_domain(p, d)
     if done_count(f"results/forecasts/{p}_pilot.jsonl") < 350:
         run(f"fc-{p}", ["forecasting/smartphones/run_forecast.py", "--provider", p,
                         "--variant", "both", "--run-name", "pilot"],
@@ -121,7 +132,7 @@ def judge_group(domains):
             f = f"results/responses/{p}_{d}_pilot100.jsonl"
             if (ROOT / f).exists():
                 run(f"judge-{p}-{d}", ["evaluation/llm_judge.py", "--responses", f,
-                                       "--judge", "primary", "--request-delay", "6"],
+                                       "--judge", "primary", "--request-delay", "2"],
                     "main_judge.log", pattern=f"llm_judge.py --responses {f}")
 
 
@@ -135,7 +146,7 @@ def files(domains):
 def judging_loop():
     for n in range(1, 145):
         parallel([lambda g=g: judge_group(g) for g in
-                  (["cricket", "cinema"], ["scientists", "crm"], ["qcommerce", "smartphones"])])
+                  (["cricket"], ["cinema"], ["scientists", "crm"], ["qcommerce", "smartphones"])])
         for p in PROVIDERS:
             ready = subprocess.run([PY, "scripts/pressure_ready.py", p], cwd=ROOT,
                                    capture_output=True, text=True).returncode == 0
@@ -146,10 +157,6 @@ def judging_loop():
                             *files(["cricket", "cinema", "scientists", "smartphones"]),
                             "--judge", "primary", "--sample", "4", "--seed", "7", "--repeat", "2",
                             "--length-bias", "--request-delay", "6"], "reliability_primary.log")
-        run("rel-secondary", ["evaluation/llm_judge.py", "--responses",
-                              *files(["cricket", "cinema", "smartphones"]),
-                              "--judge", "secondary", "--sample", "4", "--seed", "7",
-                              "--request-delay", "5"], "reliability_secondary.log")
         for args, logfile in (
             (["evaluation/judge_reliability.py"], "reliability_report.txt"),
             (["evaluation/judge_leaderboard.py"], "leaderboard_latest.txt"),

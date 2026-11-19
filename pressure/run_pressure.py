@@ -70,8 +70,8 @@ def sha(text):
 def provider_settings(provider):
     config = PROVIDERS[provider]
     api_key = os.getenv(config["key_env"])
-    model = os.getenv(config["model_env"])
-    base_url = os.getenv(config["base_url_env"]) if config.get("base_url_env") else None
+    model = os.getenv(config["model_env"]) or config.get("model_default")
+    base_url = (os.getenv(config["base_url_env"]) or config.get("base_url_default")) if config.get("base_url_env") else None
     if not api_key or not model:
         raise RuntimeError(f"{config['key_env']} and {config['model_env']} must be set in .env")
     return api_key, model, base_url

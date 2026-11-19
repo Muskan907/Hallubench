@@ -15,6 +15,14 @@ PROVIDERS = {
                "label": "Gemini 3.5 Flash-Lite", "company": "Google", "host": "Google AI Studio"},
     "gemini_gemma": {"key": "GEMINI_API_KEY", "model": "GEMINI_GEMMA_MODEL",
                      "label": "Gemma 4 26B", "company": "Google", "host": "Google AI Studio"},
+    "nvidia_mistral": {"key": "NVIDIA_API_KEY", "model": "NVIDIA_MISTRAL_MODEL", "default": "mistralai/mistral-large-4-1t-a52b",
+                       "label": "Mistral Large 4", "company": "Mistral AI", "host": "NVIDIA"},
+    "nvidia_minimax": {"key": "NVIDIA_API_KEY", "model": "NVIDIA_MINIMAX_MODEL", "default": "minimaxai/minimax-m3.1-flash",
+                       "label": "MiniMax M3.1 Flash", "company": "MiniMax", "host": "NVIDIA"},
+    "nvidia_step": {"key": "NVIDIA_API_KEY", "model": "NVIDIA_STEP_MODEL", "default": "stepfun-ai/step-5-preview",
+                    "label": "Step-5 Preview", "company": "StepFun", "host": "NVIDIA"},
+    "nvidia_kimi": {"key": "NVIDIA_API_KEY", "model": "NVIDIA_KIMI_MODEL", "default": "moonshotai/kimi-k3.1-pro",
+                    "label": "Kimi K3.1 Pro", "company": "Moonshot AI", "host": "NVIDIA"},
 }
 DOMAINS = ["cricket", "cinema", "scientists", "crm", "qcommerce", "smartphones"]
 DOMAIN_QUESTIONS = {

@@ -164,8 +164,8 @@ class ModelClient:
         config = run_models.PROVIDERS[provider]
         self.provider = provider
         self.api_key = os.getenv(config["key_env"])
-        self.model = os.getenv(config["model_env"])
-        self.base_url = os.getenv(config["base_url_env"]) if config.get("base_url_env") else None
+        self.model = os.getenv(config["model_env"]) or config.get("model_default")
+        self.base_url = (os.getenv(config["base_url_env"]) or config.get("base_url_default")) if config.get("base_url_env") else None
         if not self.api_key or not self.model:
             raise RuntimeError(f"{config['key_env']} / {config['model_env']} missing from .env")
         if request_delay is None:

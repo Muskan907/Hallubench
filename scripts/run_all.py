@@ -26,7 +26,7 @@ LOGS = ROOT / "logs"
 PY = sys.executable
 PASS_SLEEP = 1200
 PROVIDERS = ["groq_gptoss120b", "groq_qwen", "gemini", "gemini_gemma",
-             "nvidia_mistral", "nvidia_minimax", "nvidia_step", "nvidia_kimi"]
+             "nvidia_mistral", "nvidia_minimax", "nvidia_step"]
 DOMAINS = ["cricket", "cinema", "scientists", "crm", "qcommerce", "smartphones"]
 QF = {
     "cricket": "data/final/cricket/pilot_sample_100.json",
@@ -37,9 +37,9 @@ QF = {
     "smartphones": "data/final/smartphones/pilot_sample_100.jsonl",
 }
 DELAY = {"groq_gptoss120b": 2, "groq_qwen": 2, "gemini": 20, "gemini_gemma": 15,
-         "nvidia_mistral": 6, "nvidia_minimax": 6, "nvidia_step": 6, "nvidia_kimi": 6}
+         "nvidia_mistral": 6, "nvidia_minimax": 6, "nvidia_step": 6}
 # NVIDIA free API: ~40 requests/minute shared by the whole account.
-PARALLEL_DOMAINS = {"nvidia_kimi", "nvidia_mistral", "nvidia_minimax", "nvidia_step"}  # slow thinking models: run domains side by side
+PARALLEL_DOMAINS = {"nvidia_mistral", "nvidia_minimax", "nvidia_step"}  # slow thinking models: run domains side by side
 
 _lock = threading.Lock()
 _running = set()  # job keys started by this runner and not finished
@@ -139,7 +139,8 @@ def judge_group(domains):
 def files(domains):
     out = []
     for d in domains:
-        out += sorted(glob.glob(str(ROOT / f"results/responses/*_{d}_pilot100.jsonl")))
+        out += sorted(x for x in glob.glob(str(ROOT / f"results/responses/*_{d}_pilot100.jsonl"))
+                      if "nvidia_kimi" not in x)  # Kimi dropped: NVIDIA endpoint kept timing out
     return [str(Path(x).relative_to(ROOT)) for x in out]
 
 

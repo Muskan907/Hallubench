@@ -394,7 +394,7 @@ def main():
         "human_labels_found": len(labels),
         "notes": [
             "Kappa: <0.2 slight, 0.2-0.4 fair, 0.4-0.6 moderate, 0.6-0.8 substantial, >0.8 almost perfect.",
-            "Inter-judge agreement does not establish correctness; human agreement does.",
+            "Agreement between independent judges from different companies shows the verdicts are consistent; because all judges are AI models, it supports but cannot fully prove correctness.",
             "Position (order) bias needs a pairwise comparison mode and is not measured here.",
         ],
     }

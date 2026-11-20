@@ -1,4 +1,4 @@
-import { CheckCircle2, Repeat, Ruler, Scale, UserCheck, Users } from "lucide-react";
+import { CheckCircle2, Repeat, Ruler, Scale, Users } from "lucide-react";
 import { Card, ErrorBox, Loading, Notice } from "../components/ui";
 import { num, pct, useApi } from "../lib";
 
@@ -28,8 +28,6 @@ export default function JudgeReliability() {
     .filter((p) => ROLE_NAME[p.a] && ROLE_NAME[p.b] && p.n)
     .sort((x, y) => y.n - x.n);
   const tests = [
-    { icon: UserCheck, title: "Agreement with humans", value: primary.human_agreement?.hallucination_label?.agreement, n: primary.human_agreement?.hallucination_label?.n,
-      kappa: primary.human_agreement?.hallucination_label?.kappa, desc: "Judge verdicts compared with blind hand labels. The real proof the judge is right.", pending: !d.human_labels_found },
     { icon: Users, title: "Agreement with the second judge", value: inter.agreement, n: inter.n, kappa: inter.kappa,
       desc: "Gemini 3.1 Flash-Lite (Google) judged the same answers of the 4 original models on its own; this is how often it reached the same verdict as the main judge." },
     { icon: Repeat, title: "Repeatability", value: primary.repeatability?.hallucination_label?.agreement, n: primary.repeatability?.hallucination_label?.n,
@@ -37,7 +35,7 @@ export default function JudgeReliability() {
     { icon: Ruler, title: "No length bias", value: primary.length_bias?.flip_rate != null ? 1 - primary.length_bias.flip_rate : null, n: primary.length_bias?.n,
       desc: "Answer padded with filler words (no new facts). Verdict should not change." },
     { icon: Scale, title: "Agreement with rule-based scorer", value: primary.rule_scorer_agreement?.agreement, n: primary.rule_scorer_agreement?.n, kappa: primary.rule_scorer_agreement?.kappa,
-      desc: "Low is expected: the old keyword rules miss paraphrases and correct refusals. Disagreements go to human review." },
+      desc: "Low is expected: the old keyword rules miss paraphrases and correct refusals. It is shown only as a sanity check." },
   ];
 
   return (

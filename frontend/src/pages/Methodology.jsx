@@ -21,7 +21,7 @@ const DEFINITIONS = [
 
 const LIMITS = [
   "100 questions per domain per model gives roughly ±10 percentage-point uncertainty; overlapping intervals are reported as ties.",
-  "The judge is a Google model judging two Google models; a second judge from another company (Baidu ERNIE) re-checks a sample to measure any bias.",
+  "The main judge (Nemotron 3 Ultra, NVIDIA) is not one of the tested models. Gemini 3.1 Flash-Lite judged 2,359 of the same answers independently and agreed 90% of the time (Cohen's kappa 0.68); Baidu ERNIE re-checked a sample.",
   "Template-generated questions are more regular than real user questions; router accuracy is also reported on hand-written questions.",
   "Wikidata phone specifications are community-maintained; implausible values were removed and every fact links to its statement.",
   "Free-tier models can change without notice; model IDs and dates are recorded with every answer.",

@@ -17,7 +17,7 @@ export default function JudgeReliability() {
     { icon: UserCheck, title: "Agreement with humans", value: primary.human_agreement?.hallucination_label?.agreement, n: primary.human_agreement?.hallucination_label?.n,
       kappa: primary.human_agreement?.hallucination_label?.kappa, desc: "Judge verdicts compared with blind hand labels. The real proof the judge is right.", pending: !d.human_labels_found },
     { icon: Users, title: "Agreement with a second judge", value: inter.agreement, n: inter.n, kappa: inter.kappa,
-      desc: "An independent model from another company (ERNIE, Baidu) re-judges a sample." },
+      desc: "Two independent judges (Gemini 3.1 Flash-Lite on 2,359 answers, Baidu ERNIE on a sample) re-judge the same answers." },
     { icon: Repeat, title: "Repeatability", value: primary.repeatability?.hallucination_label?.agreement, n: primary.repeatability?.hallucination_label?.n,
       desc: "Same answer judged twice — does the verdict stay the same?" },
     { icon: Ruler, title: "No length bias", value: primary.length_bias?.flip_rate != null ? 1 - primary.length_bias.flip_rate : null, n: primary.length_bias?.n,

@@ -21,7 +21,7 @@ export default function Overview({ go }) {
           Which AI can you trust — <span className="grad">and for what?</span>
         </h1>
         <p className="lead">
-          Four free AI models, six real-world domains, every claim checked against the source by an independent judge.
+          Seven free AI models from seven companies, six real-world domains, every claim checked against the source by an independent judge.
         </p>
         <div className="hero-actions">
           <button className="btn" onClick={() => go("router")}>Ask the Smart Router <ArrowRight size={15} /></button>

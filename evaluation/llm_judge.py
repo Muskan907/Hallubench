@@ -784,10 +784,12 @@ def judge_responses(
     repeats=1,
     length_bias=False,
     request_delay=4.0,
+    question_ids=None,
 ):
     responses = [
         r for r in load_records(responses_path)
         if r.get("status", "success") == "success" and str(r.get("answer") or "").strip()
+        and (not question_ids or str(r.get("question_id")) in question_ids)
     ]
     if sample and sample < len(responses):
         responses = random.Random(seed).sample(responses, sample)
@@ -941,6 +943,8 @@ def main():
                         help="Also judge a content-free padded copy of each answer")
     parser.add_argument("--request-delay", type=float,
                         default=float(os.getenv("JUDGE_REQUEST_INTERVAL_SECONDS", "4")))
+    parser.add_argument("--question-ids", nargs="*", default=None,
+                        help="Judge only answers to these question IDs")
     args = parser.parse_args()
 
     files = list(args.responses)
@@ -963,6 +967,7 @@ def main():
             path, roles, question_index, cricket_gt,
             sample=args.sample, seed=args.seed, repeats=max(1, args.repeat),
             length_bias=args.length_bias, request_delay=args.request_delay,
+            question_ids=set(args.question_ids) if args.question_ids else None,
         )
         for key in totals:
             totals[key] += summary[key]

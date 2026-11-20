@@ -3,7 +3,7 @@ from typing import Optional, List
 
 class AskRequest(BaseModel):
     question: str = Field(min_length=1, max_length=12000)
-    providers: List[str] = Field(min_length=1, max_length=6)
+    providers: List[str] = Field(min_length=1, max_length=10)
     domain: str = "general"
 
 class RouteWeights(BaseModel):
@@ -19,6 +19,6 @@ class RouteRequest(BaseModel):
 
 class BenchmarkRequest(BaseModel):
     domain: str
-    providers: List[str] = Field(min_length=1, max_length=6)
+    providers: List[str] = Field(min_length=1, max_length=10)
     limit: int = Field(default=10, ge=1, le=100)
     question_type: Optional[str] = None

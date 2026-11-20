@@ -60,8 +60,8 @@ def _call(provider, question, domain="general"):
     from models import run_models
     cfg = run_models.PROVIDERS[provider]
     api_key = os.getenv(cfg["key_env"])
-    model = os.getenv(cfg["model_env"])
-    base_url = os.getenv(cfg["base_url_env"]) if cfg.get("base_url_env") else None
+    model = os.getenv(cfg["model_env"]) or cfg.get("model_default")
+    base_url = (os.getenv(cfg["base_url_env"]) or cfg.get("base_url_default")) if cfg.get("base_url_env") else None
     if not api_key or not model:
         raise RuntimeError(f"{cfg['key_env']} and {cfg['model_env']} must be configured in the project .env")
     started = time.perf_counter()

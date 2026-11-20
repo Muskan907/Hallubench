@@ -14,7 +14,7 @@ export async function api(path, options = {}) {
   } catch {
     data = null;
   }
-  if (!response.ok) throw new Error((data && data.detail) || `Request failed (${response.status})`);
+  if (!response.ok) { const det = data && data.detail; throw new Error(typeof det === "string" ? det : Array.isArray(det) ? det.map((e) => e.msg || JSON.stringify(e)).join("; ") : `Request failed (${response.status})`); }
   return data;
 }
 

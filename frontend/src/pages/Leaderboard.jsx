@@ -18,7 +18,7 @@ export default function Leaderboard({ params }) {
 
   return (
     <div className="stack">
-      <Notice>Gemma 4 returned no answer on 37 of 600 questions (it thinks too long and outputs nothing, even on retries), so its <i>n</i> is smaller. These are counted as a reliability failure, not hidden.</Notice>
+      <Notice>Gemma 4 returned no answer on 18 of 600 questions (it thinks too long and outputs nothing, even on retries), so its <i>n</i> is smaller. These are counted as a reliability failure, not hidden.</Notice>
       <div className="row between">
         <Tabs value={domain} onChange={setDomain}
           options={[["overall", "All domains"], ...present.map((d) => [d, DOMAINS[d].label])]} />

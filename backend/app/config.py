@@ -21,8 +21,6 @@ PROVIDERS = {
                        "label": "MiniMax M3.1 Flash", "company": "MiniMax", "host": "NVIDIA"},
     "nvidia_step": {"key": "NVIDIA_API_KEY", "model": "NVIDIA_STEP_MODEL", "default": "stepfun-ai/step-5-preview",
                     "label": "Step-5 Preview", "company": "StepFun", "host": "NVIDIA"},
-    "nvidia_kimi": {"key": "NVIDIA_API_KEY", "model": "NVIDIA_KIMI_MODEL", "default": "moonshotai/kimi-k3.1-pro",
-                    "label": "Kimi K3.1 Pro", "company": "Moonshot AI", "host": "NVIDIA"},
 }
 DOMAINS = ["cricket", "cinema", "scientists", "crm", "qcommerce", "smartphones"]
 DOMAIN_QUESTIONS = {

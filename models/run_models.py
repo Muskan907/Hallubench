@@ -873,6 +873,10 @@ def call_openai_compatible(
         ],
         temperature=0,
         max_tokens=max_output_tokens,
+        # Optional: switch off the model's hidden reasoning (NVIDIA-hosted
+        # models accept this via their chat template). Off by default.
+        **({"extra_body": {"reasoning_effort": "low", "chat_template_kwargs": {"enable_thinking": False}}}
+           if os.getenv("MODEL_THINKING", "").lower() == "off" else {}),
     )
 
     message = response.choices[0].message
@@ -917,7 +921,7 @@ def call_gemini(api_key, model, question):
         model=model,
         contents=prompt,
         config=types.GenerateContentConfig(
-            temperature=0,
+            temperature=float(os.getenv("GEMINI_TEMPERATURE", "0")),
             max_output_tokens=int(os.getenv("GEMINI_MAX_TOKENS", "4000")),
         ),
     )

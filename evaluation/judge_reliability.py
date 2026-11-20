@@ -158,9 +158,14 @@ def inter_judge(by_role):
         }
         for k in shared if primary[k]["hallucination"] != secondary[k]["hallucination"]
     ]
+    by_provider = defaultdict(list)
+    for k in shared:
+        by_provider[primary[k].get("provider")].append(
+            (primary[k]["hallucination"], secondary[k]["hallucination"]))
     return {
         "hallucination_label": agreement(halluc),
         "answer_verdict": agreement(verdict),
+        "by_provider": {prov: agreement(pairs) for prov, pairs in sorted(by_provider.items())},
         "disagreements": disagreements[:50],
     }
 

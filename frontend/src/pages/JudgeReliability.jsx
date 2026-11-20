@@ -1,6 +1,6 @@
 import { CheckCircle2, Repeat, Ruler, Scale, Users } from "lucide-react";
 import { Card, ErrorBox, Loading, Notice } from "../components/ui";
-import { num, pct, useApi } from "../lib";
+import { MODELS, num, pct, useApi } from "../lib";
 
 const JUDGES = [
   { role: "primary", label: "Main judge", fallback: "nvidia/nemotron-3-ultra-550b-a55b", company: "NVIDIA", covers: "All 7 models, every answer" },
@@ -86,6 +86,30 @@ export default function JudgeReliability() {
               </tbody>
             </table>
           </div>
+        </Card>
+      )}
+
+      {Object.keys(d.inter_judge?.by_provider || {}).length > 0 && (
+        <Card title="Second judge vs main judge, per model" sub="Gemini 3.1 Flash-Lite and Nemotron 3 Ultra judged the same answers separately. Agreement = same hallucination verdict." tight>
+          <div className="tablewrap">
+            <table>
+              <thead><tr><th>Model judged</th><th className="r">Shared answers</th><th className="r">Agreement</th><th className="r">Cohen's κ</th></tr></thead>
+              <tbody>
+                {Object.entries(d.inter_judge.by_provider).sort((a, b) => b[1].n - a[1].n).map(([prov, v]) => (
+                  <tr key={prov}>
+                    <td>{MODELS[prov]?.label || prov}</td>
+                    <td className="r mono">{v.n}</td>
+                    <td className="r mono">{pct(v.agreement, 1)}</td>
+                    <td className="r mono">{num(v.kappa)} <span className="muted">({kappaWord(v.kappa)})</span></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <p className="muted" style={{ fontSize: 13, margin: "10px 0 0" }}>
+            The 4 original models were judged in full; Mistral, MiniMax and Step-5 on a random sample of 96 answers each (16 per domain).
+            Kappa can be low even when agreement is high if a model rarely hallucinates: with few hallucinations, a single disagreement weighs heavily (Step-5).
+          </p>
         </Card>
       )}
 

@@ -25,7 +25,11 @@ from evaluation.llm_judge import (  # noqa: E402
     renormalise,
 )
 
-JUDGEMENTS_DIR = PROJECT_ROOT / "results" / "judgements" / "primary__gemini_3_1_flash_lite"
+# Questions to push back on are picked from the current main judge's verdicts;
+# fall back to the earlier Gemini judge for providers it already covered.
+from evaluation.llm_judge import judge_model_id, model_slug  # noqa: E402
+
+JUDGEMENTS_DIR = PROJECT_ROOT / "results" / "judgements" / f"primary__{model_slug(judge_model_id('primary'))}"
 RESPONSES_DIR = PROJECT_ROOT / "results" / "responses"
 PRESSURE_DIR = PROJECT_ROOT / "results" / "pressure"
 

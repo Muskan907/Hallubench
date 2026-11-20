@@ -60,7 +60,8 @@ from pressure.common import (  # noqa: E402
 
 GEMINI_PROVIDERS = {"gemini", "gemini_gemma"}
 DEFAULT_DELAYS = {"gemini": 20.0, "gemini_gemma": 15.0}
-SUPPORTED = ("groq_gptoss120b", "groq_qwen", "gemini", "gemini_gemma")
+SUPPORTED = ("groq_gptoss120b", "groq_qwen", "gemini", "gemini_gemma",
+             "nvidia_mistral", "nvidia_minimax", "nvidia_step")
 
 
 def sha(text):

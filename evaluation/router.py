@@ -90,6 +90,9 @@ MODEL_LABELS = {
     "groq_qwen": "Qwen 3.8 27B (Alibaba)",
     "gemini": "Gemini 3.5 Flash-Lite (Google)",
     "gemini_gemma": "Gemma 4 26B (Google)",
+    "nvidia_mistral": "Mistral Large 4 (Mistral AI)",
+    "nvidia_minimax": "MiniMax M3.1 Flash (MiniMax)",
+    "nvidia_step": "Step-5 Preview (StepFun)",
 }
 
 DEFAULT_WEIGHTS = {"accuracy": 1.0, "honesty": 1.0, "low_hallucination": 1.0, "speed": 0.25}

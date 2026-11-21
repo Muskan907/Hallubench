@@ -17,6 +17,7 @@ ROOT = Path(__file__).resolve().parents[1]
 TOTAL = 350          # 175 tasks x (named, anonymised)
 PAUSE = 60           # seconds between rounds
 MAX_HOURS = 24
+ROUND_LIMIT = 40 * 60  # seconds
 
 
 def done(provider):
@@ -61,8 +62,14 @@ def main():
                     [sys.executable, "-u", "forecasting/smartphones/run_forecast.py", "--provider", p,
                      "--variant", "both", "--run-name", "pilot", "--shard", f"{i}/{n}"],
                     cwd=ROOT, env=env, stdout=logf, stderr=subprocess.STDOUT))
+        # A worker can hang after sleep or a Wi-Fi drop; never let one block
+        # the loop: stop whatever is still running after ROUND_LIMIT.
+        round_end = time.time() + ROUND_LIMIT
         for proc in procs:
-            proc.wait()
+            try:
+                proc.wait(timeout=max(1, round_end - time.time()))
+            except subprocess.TimeoutExpired:
+                proc.kill()
         time.sleep(PAUSE)
 
 

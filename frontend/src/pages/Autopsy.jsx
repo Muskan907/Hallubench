@@ -68,7 +68,12 @@ export default function Autopsy() {
               <button className="iconbtn" disabled={offset + PAGE >= res.data.total} onClick={() => setOffset(offset + PAGE)} aria-label="Next"><ChevronRight size={16} /></button>
             </div>
           </div>
-          {res.data.items.length === 0 && <Empty title="Nothing matches these filters">Try widening the filters.</Empty>}
+          {res.data.items.length === 0 && (f.hallucination === "true" ? (
+            <Empty title="No hallucinations to show here">
+              No model hallucinated on the questions shown for this selection.{" "}
+              <button style={{ background: "none", border: "none", padding: 0, color: "var(--accent)", cursor: "pointer", font: "inherit", textDecoration: "underline" }} onClick={() => { setOffset(0); setF((s) => ({ ...s, hallucination: "" })); }}>Show all answers</button>
+            </Empty>
+          ) : <Empty title="Nothing matches these filters">Try widening the filters.</Empty>)}
           {res.data.items.map((item) => <AutopsyCard key={`${item.provider}-${item.question_id}`} item={item} />)}
         </>
       )}

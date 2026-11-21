@@ -42,7 +42,9 @@ def log(msg):
 
 def main():
     plan = dict((a.split(":")[0], int(a.split(":")[1])) for a in sys.argv[1:])
-    env = {**__import__("os").environ, "REQUEST_TIMEOUT_SECONDS": "400", "GEMINI_MAX_TOKENS": "8000"}
+    # Gemma can think for >8,000 tokens on some forecasts before answering;
+    # a larger cap lets it finish (it only matters when the cap is reached).
+    env = {**__import__("os").environ, "REQUEST_TIMEOUT_SECONDS": "400", "GEMINI_MAX_TOKENS": "24000"}
     deadline = time.time() + MAX_HOURS * 3600
     while time.time() < deadline:
         todo = {p: n for p, n in plan.items() if done(p) < TOTAL}

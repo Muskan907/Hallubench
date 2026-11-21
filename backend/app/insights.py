@@ -169,7 +169,8 @@ def _hidden_questions():
         for line in sci.read_text(encoding="utf-8").splitlines():
             if line.strip():
                 q = json.loads(line)
-                if "DOI" in q.get("question", ""):
+                text = q.get("question", "")
+                if "DOI" in text or "Explain the correct year" in text:
                     hidden.add(str(q["question_id"]))
     return frozenset(hidden)
 
@@ -201,7 +202,9 @@ def autopsy(domain=None, provider=None, verdict=None, hallucination=None,
 
     selected = sorted(
         (r for r in records if keep(r)),
-        key=lambda r: (r.get("domain") or "", str(r["question_id"]), r.get("provider") or ""),
+        # Normal questions first, trick (challenge) questions after them.
+        key=lambda r: (r.get("domain") or "", str(r["question_id"]).startswith("sc_"),
+                       str(r["question_id"]), r.get("provider") or ""),
     )
     items = []
     for r in selected[offset: offset + limit]:

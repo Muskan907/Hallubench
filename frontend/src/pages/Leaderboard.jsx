@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Crown } from "lucide-react";
 import { Card, ErrorBox, Loading, ModelChip, Notice, Tabs } from "../components/ui";
-import { DisagreementHeatmap, ForestPlot, VerdictStack } from "../components/charts";
+import { ForestPlot, VerdictStack } from "../components/charts";
 import { DOMAINS, DOMAIN_IDS, num, pct, ciText, useApi, modelLabel } from "../lib";
 
 export default function Leaderboard({ params }) {
@@ -90,16 +90,9 @@ export default function Leaderboard({ params }) {
         </div>
       </Card>
 
-      <div className="grid g2">
-        {domain !== "overall" && (
-          <Card title="Model disagreement" sub="How often two models differ on whether they hallucinated, on the same questions. Agreement is not proof of correctness.">
-            <DisagreementHeatmap matrix={lb.disagreement_matrices?.[domain]} />
-          </Card>
-        )}
-        <Card title="Where the hallucinations come from" sub="Failure types of false or unsupported claims (Hallucination Autopsy).">
-          <FailureBars rows={rows} />
-        </Card>
-      </div>
+      <Card title="Where the hallucinations come from" sub="Failure types of false or unsupported claims (Hallucination Autopsy).">
+        <FailureBars rows={rows} />
+      </Card>
     </div>
   );
 }

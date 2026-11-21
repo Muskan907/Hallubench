@@ -7,6 +7,8 @@ calls a model. Judge verdicts are re-normalised with the current rules
 """
 
 import json
+import re
+import sqlite3
 import sys
 from collections import Counter
 from functools import lru_cache
@@ -127,10 +129,56 @@ def _primary_judgements():
     return [renormalise(r) for r in latest.values()]
 
 
+_TT = re.compile(r"\btt\d{5,}\b")
+
+
+@lru_cache(maxsize=4096)
+def _cinema_title(tconst):
+    db = ROOT / "data" / "processed" / "cinema" / "cinema.db"
+    if not db.exists():
+        return None
+    con = sqlite3.connect(db)
+    try:
+        row = con.execute("SELECT primary_title FROM titles WHERE tconst = ?", (tconst,)).fetchone()
+        return row[0] if row else None
+    finally:
+        con.close()
+
+
+def _as_asked(question):
+    """Show a cinema question as the model saw it: the IMDb ID replaced by the film title."""
+    return _TT.sub(lambda m: _cinema_title(m.group(0)) or m.group(0), question or "")
+
+
+@lru_cache(maxsize=1)
+def _hidden_questions():
+    """Questions not shown in the Autopsy view because they are badly formed once
+    asked: cinema questions whose answer is inside the question after the title
+    swap ("What is the title of movie Light Drops?"), and scientists questions
+    that ask about a bare DOI number."""
+    hidden = set()
+    cinema = DATA_FINAL / "cinema" / "pilot_sample_100.json"
+    if cinema.exists():
+        for q in json.loads(cinema.read_text(encoding="utf-8")):
+            answers = [a for a in (q.get("accepted_answers") or []) if isinstance(a, str) and len(a) >= 4]
+            asked = _as_asked(q.get("question")).lower()
+            if any(a.lower() in asked for a in answers):
+                hidden.add(str(q["question_id"]))
+    sci = DATA_FINAL / "scientists" / "pilot_sample_100.jsonl"
+    if sci.exists():
+        for line in sci.read_text(encoding="utf-8").splitlines():
+            if line.strip():
+                q = json.loads(line)
+                if "DOI" in q.get("question", ""):
+                    hidden.add(str(q["question_id"]))
+    return frozenset(hidden)
+
+
 def autopsy(domain=None, provider=None, verdict=None, hallucination=None,
             failure_type=None, offset=0, limit=20):
     """Claim-level judgements joined with the question and the model answer."""
-    records = _primary_judgements()
+    hidden = _hidden_questions()
+    records = [r for r in _primary_judgements() if str(r["question_id"]) not in hidden]
     facets = {
         "verdicts": Counter(r["answer_verdict"] for r in records),
         "failure_types": Counter(
@@ -166,9 +214,9 @@ def autopsy(domain=None, provider=None, verdict=None, hallucination=None,
             "provider": r.get("provider"),
             "model": r.get("model"),
             "category": r.get("category") or r.get("question_type"),
-            "question": row.get("question"),
+            "question": _as_asked(row.get("question")),
             "answer": row.get("answer"),
-            "reference": r.get("reference"),
+            "reference": _as_asked(r.get("reference")),
             "answer_verdict": r.get("answer_verdict"),
             "behaviour": r.get("behaviour"),
             "hallucination": r.get("hallucination"),

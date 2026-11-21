@@ -76,7 +76,10 @@ def load_done(path):
         with path.open("r", encoding="utf-8") as file:
             for line in file:
                 if line.strip():
-                    row = json.loads(line)
+                    try:
+                        row = json.loads(line)
+                    except json.JSONDecodeError:
+                        continue  # tolerate a line cut off by an interrupted run
                     if row.get("status") == "success":
                         done.add((row["task_id"], row["variant"]))
     return done
@@ -93,6 +96,9 @@ def main():
     parser.add_argument("--limit", type=int, default=None, help="Number of tasks")
     parser.add_argument("--run-name", default="pilot")
     parser.add_argument("--request-delay", type=float, default=None)
+    parser.add_argument("--shard", default=None,
+                        help="i/n: run only every n-th task starting at i, so n workers "
+                             "can share one provider in parallel (same output file)")
     args = parser.parse_args()
 
     from dotenv import load_dotenv
@@ -110,6 +116,9 @@ def main():
     tasks = load_tasks()
     if args.limit:
         tasks = tasks[:args.limit]
+    if args.shard:
+        i, n = (int(x) for x in args.shard.split("/"))
+        tasks = tasks[i::n]
     variants = ["named", "anonymized"] if args.variant == "both" else [args.variant]
     delay = args.request_delay if args.request_delay is not None else default_delay(args.provider)
 
@@ -124,6 +133,8 @@ def main():
         for variant in variants:
             if (task["task_id"], variant) in done:
                 continue
+            if args.shard and (task["task_id"], variant) in load_done(out_path):
+                continue  # another worker finished it meanwhile
             wait = delay - (time.perf_counter() - last)
             if wait > 0:
                 time.sleep(wait)

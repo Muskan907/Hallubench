@@ -13,8 +13,9 @@ export default function Forecasting() {
   const d = res.data;
   if (!d?.available) return <Notice warn>Forecasting results are not scored yet — they are produced automatically as runs finish.</Notice>;
 
-  // Hide models whose forecasts are still running (fewer than 100 of 175 tasks scored).
-  const ready = (id) => (d.providers?.[id]?.[variant]?.ALL?.n_parsed ?? 0) >= 100;
+  // Show a model once at least 50 of 175 forecasts are scored; flag it as partial below 170.
+  const nParsed = (id) => d.providers?.[id]?.[variant]?.ALL?.n_parsed ?? 0;
+  const ready = (id) => nParsed(id) >= 50;
   const ids = MODEL_IDS.filter((id) => d.providers?.[id]?.[variant]?.ALL && ready(id));
   const pendingIds = MODEL_IDS.filter((id) => d.providers?.[id]?.[variant]?.ALL && !ready(id));
   const base = d.baselines?.ALL || {};
@@ -28,7 +29,8 @@ export default function Forecasting() {
 
   return (
     <div className="stack">
-      {pendingIds.length > 0 && <Notice>Still running: {pendingIds.map((id) => MODELS[id].short).join(", ")}. They appear here once at least 100 of 175 forecasts are scored.</Notice>}
+      {ids.some((id) => nParsed(id) < 170) && <Notice>Partial results (still running on the free API): {ids.filter((id) => nParsed(id) < 170).map((id) => `${MODELS[id].short} ${nParsed(id)} of 175`).join(", ")}. Compare these with care.</Notice>}
+      {pendingIds.length > 0 && <Notice>Still running: {pendingIds.map((id) => MODELS[id].short).join(", ")}. They appear here once at least 50 of 175 forecasts are scored.</Notice>}
       <div className="grid g3">
         <Card tight title="The task" sub="Given the earlier phones in a series (e.g. Galaxy S20 → S21 → S22), predict the next phone's weight, size, thickness, battery or storage." />
         <Card tight title="The bar to beat" sub="Three simple rules: copy the last phone, extend a straight-line trend, or average the history. A model only shows forecasting skill if it beats them." />

@@ -18,7 +18,8 @@ export default function Leaderboard({ params }) {
 
   return (
     <div className="stack">
-      <Notice>Gemma 4 returned no answer on 18 of 600 questions (it thinks too long and outputs nothing, even on retries), so its <i>n</i> is smaller. These are counted as a reliability failure, not hidden.</Notice>
+      <Notice>Gemma 4 (13 of 600) and MiniMax (10 of 600) returned no answer on some questions: they think too long and output nothing, even on retries, so their <i>n</i> is smaller (other models miss 0–2). These are counted as a reliability failure, not hidden.
+        {" "}24 cricket questions that named a match only by its database ID were reworded with teams, city and date (e.g. "the ODI between New Zealand and South Africa at Christchurch on 22 February 2017"), and all 7 models were re-asked and re-judged.</Notice>
       <div className="row between">
         <Tabs value={domain} onChange={setDomain}
           options={[["overall", "All domains"], ...present.map((d) => [d, DOMAINS[d].label])]} />

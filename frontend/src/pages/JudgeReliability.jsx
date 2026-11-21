@@ -4,7 +4,7 @@ import { MODELS, num, pct, useApi } from "../lib";
 
 const JUDGES = [
   { role: "primary", label: "Main judge", fallback: "nvidia/nemotron-3-ultra-550b-a55b", company: "NVIDIA", covers: "All 7 models, every answer" },
-  { role: "secondary", label: "Second judge", fallback: "gemini-3.1-flash-lite", company: "Google", covers: "All 7 models: every answer of the 4 original models, plus a random sample of 288 answers (16 per domain) of the 3 newest" },
+  { role: "secondary", label: "Second judge", fallback: "gemini-3.1-flash-lite", company: "Google", covers: "All 7 models: every answer of the 4 original models; for the 3 newest, a random sample (16 per domain) plus their re-asked cricket answers" },
   { role: "other:baidu/ernie-5.5-flash-preview:free", label: "Third judge (sample)", fallback: "baidu/ernie-5.5-flash-preview", company: "Baidu", covers: "A small random sample" },
 ];
 const ROLE_NAME = { primary: "Nemotron 3 Ultra (main)", secondary: "Gemini 3.1 Flash-Lite (second)", "other:baidu/ernie-5.5-flash-preview:free": "ERNIE 5.5 Flash (third)" };
@@ -29,7 +29,7 @@ export default function JudgeReliability() {
     .sort((x, y) => y.n - x.n);
   const tests = [
     { icon: Users, title: "Agreement with the second judge", value: inter.agreement, n: inter.n, kappa: inter.kappa,
-      desc: "Gemini 3.1 Flash-Lite (Google) judged 2,647 of the same answers on its own, covering all 7 models; this is how often it reached the same verdict as the main judge." },
+      desc: `Gemini 3.1 Flash-Lite (Google) judged ${inter.n?.toLocaleString() ?? "the"} same answers on its own, covering all 7 models; this is how often it reached the same verdict as the main judge.` },
     { icon: Repeat, title: "Repeatability", value: primary.repeatability?.hallucination_label?.agreement, n: primary.repeatability?.hallucination_label?.n,
       desc: "Same answer judged twice — does the verdict stay the same?" },
     { icon: Ruler, title: "No length bias", value: primary.length_bias?.flip_rate != null ? 1 - primary.length_bias.flip_rate : null, n: primary.length_bias?.n,
@@ -107,7 +107,7 @@ export default function JudgeReliability() {
             </table>
           </div>
           <p className="muted" style={{ fontSize: 13, margin: "10px 0 0" }}>
-            The 4 original models were judged in full; Mistral, MiniMax and Step-5 on a random sample of 96 answers each (16 per domain).
+            The 4 original models were judged in full; Mistral, MiniMax and Step-5 on a random sample (16 per domain) plus their re-asked cricket answers, about 110 answers each.
             Kappa can be low even when agreement is high if a model rarely hallucinates: with few hallucinations, a single disagreement weighs heavily (Step-5).
           </p>
         </Card>

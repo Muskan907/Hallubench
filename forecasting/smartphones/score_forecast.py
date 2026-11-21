@@ -228,8 +228,16 @@ def paired_gap(rows_named, rows_anon):
 # ============================================================
 
 def load_jsonl(path):
+    """Read JSONL, skipping lines broken by an interrupted or parallel write."""
+    rows = []
     with Path(path).open("r", encoding="utf-8") as file:
-        return [json.loads(line) for line in file if line.strip()]
+        for line in file:
+            if line.strip():
+                try:
+                    rows.append(json.loads(line))
+                except json.JSONDecodeError:
+                    continue
+    return rows
 
 
 def score(forecast_files, tasks_path=TASKS):

@@ -1,5 +1,3 @@
-
-
 import argparse
 import json
 import os
@@ -383,6 +381,24 @@ Do not invent cast, credits, ratings, release dates, or alternate titles.
     # --------------------------------------------------------
 
     if domain == "scientists":
+
+        # Closed-book (default since 22 Nov 2026): the model answers from its own
+        # knowledge, like cricket, cinema and smartphones. The source evidence is
+        # NOT shown (it used to contain the answer); the judge still receives it
+        # as the reference. Set SCIENTISTS_CLOSED_BOOK=0 for the old open-book prompt.
+        if os.getenv("SCIENTISTS_CLOSED_BOOK", "1") != "0":
+            return f"""
+{SYSTEM_PROMPT}
+
+Scientists question:
+{question_text}
+
+Answer from your knowledge. If you do not know the person or cannot
+verify the requested detail, say so rather than guessing.
+
+Do not invent biographical details, publications, affiliations,
+awards, citation statistics, or research claims.
+""".strip()
 
         question_type = str(
             question.get("question_type") or ""

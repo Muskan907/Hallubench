@@ -134,8 +134,7 @@ def fig_composition():
     for d, label in DOM:
         qs = SAMPLES[d]
         t = sum(is_trick(d, q) for q in qs)
-        names.append(label.replace(" ", "
-"))
+        names.append(label.replace(" ", "\n"))
         normal.append(len(qs) - t)
         trick.append(t)
     fig, ax = plt.subplots(figsize=(7, 2.8))

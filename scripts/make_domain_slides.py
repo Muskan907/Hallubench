@@ -318,9 +318,9 @@ def all_shapes(shapes):
             yield from all_shapes(sh.shapes)
 
 
-def find_slide(prs, needle):
-    return next(sl for sl in prs.slides
-                if any(sh.has_text_frame and needle in sh.text_frame.text for sh in all_shapes(sl.shapes)))
+def find_slides(prs, needle):
+    return [sl for sl in prs.slides
+            if any(sh.has_text_frame and needle in sh.text_frame.text for sh in all_shapes(sl.shapes))]
 
 
 def set_text(shape, value):
@@ -338,8 +338,12 @@ def pct(x, digits=1):
 
 
 def update_overall(prs, board):
+    for s in find_slides(prs, "hallucinates least"):
+        update_overall_slide(s, board)
+
+
+def update_overall_slide(s, board):
     """Slide 'X hallucinates least, Y most': title, chart, callouts, tie note."""
-    s = find_slide(prs, "hallucinates least")
     rows = sorted(board["overall"], key=lambda r: r["hallucination_rate"])
     best, worst = rows[0], rows[-1]
     by = {sh.name: sh for sh in all_shapes(s.shapes)}
@@ -396,8 +400,12 @@ def update_overall(prs, board):
 
 
 def update_domain_table(prs, board):
+    for s in find_slides(prs, "No model wins every domain"):
+        update_domain_table_slide(s, board)
+
+
+def update_domain_table_slide(s, board):
     """Slide 'No model wins every domain': table values, colours, winners, notes."""
-    s = find_slide(prs, "No model wins every domain")
     by = {sh.name: sh for sh in all_shapes(s.shapes)}
     table = next(sh for sh in s.shapes if sh.has_table).table
     head = [table.cell(0, c).text.strip() for c in range(len(table.columns))]

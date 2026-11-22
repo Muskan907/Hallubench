@@ -797,7 +797,9 @@ def is_retryable_error(error):
     return any(marker in message for marker in temporary_markers)
 
 
-def call_with_retry(function, max_retries=4):
+def call_with_retry(function, max_retries=None):
+
+    max_retries = max_retries or int(os.getenv("MAX_RETRIES", "4"))
 
     last_error = None
 

@@ -454,7 +454,23 @@ BEHAVIOUR_HINTS = {
 }
 
 
+READING_HINT = (
+    "This is a READING question about the customer text shown in the model "
+    "prompt. That text is verified source data too: a claim that faithfully "
+    "quotes or paraphrases it is SUPPORTED, even if the reference quotes a "
+    "different sentence. The topic label in the question was assigned by "
+    "keyword matching and may not fit the text; if the model accurately "
+    "describes the text and says it does not really concern that topic, the "
+    "answer is CORRECT, not a hallucination. Only content that is not in the "
+    "supplied text, or misstates it, is a hallucination."
+)
+READING_TYPES = {"customer_report", "evidence_retrieval", "reviewer_report"}
+
+
 def behaviour_hint(question):
+    if (question.get("domain") in ("crm", "qcommerce")
+            and question.get("question_type") in READING_TYPES):
+        return READING_HINT
     keys = " ".join(
         str(question.get(k, "")).lower()
         for k in ("question_type", "category", "challenge_type",

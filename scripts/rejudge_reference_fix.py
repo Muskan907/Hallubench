@@ -22,11 +22,11 @@ OLD4 = PROVIDERS[:4]
 def changed_ids():
     latest = sorted((ROOT / "results/archive_reference_fix").glob("*/changed_ids.json"))[-1]
     data = json.loads(latest.read_text())
-    return data["qcommerce"] + data["smartphones"]
+    return data["qcommerce"] + data["smartphones"] + data.get("crm", [])
 
 
 def files(p):
-    return [f"results/responses/{p}_{d}_pilot100.jsonl" for d in ("qcommerce", "smartphones")]
+    return [f"results/responses/{p}_{d}_pilot100.jsonl" for d in ("qcommerce", "smartphones", "crm")]
 
 
 def main():
@@ -41,7 +41,7 @@ def main():
             # removed (changed) ones are re-judged.
             new3 = [p for p in PROVIDERS if p not in OLD4]
             base = [PY, "-u", "evaluation/llm_judge.py", "--judge", "secondary", "--request-delay", "6"]
-            for d in ("qcommerce", "smartphones"):
+            for d in ("qcommerce", "smartphones", "crm"):
                 subprocess.run([*base, "--responses", *[f"results/responses/{p}_{d}_pilot100.jsonl" for p in OLD4]],
                                cwd=ROOT, stdout=out, stderr=subprocess.STDOUT)
                 subprocess.run([*base, "--responses", *[f"results/responses/{p}_{d}_pilot100.jsonl" for p in new3],

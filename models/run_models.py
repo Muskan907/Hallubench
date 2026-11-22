@@ -887,7 +887,7 @@ def call_openai_compatible(
                 "content": prompt,
             },
         ],
-        temperature=0,
+        temperature=float(os.getenv("MODEL_TEMPERATURE", "0")),
         max_tokens=max_output_tokens,
         # Optional: switch off the model's hidden reasoning (NVIDIA-hosted
         # models accept this via their chat template). Off by default.

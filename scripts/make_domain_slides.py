@@ -1,0 +1,342 @@
+"""
+Add one detailed slide per domain to the TrustLens deck: how the questions were
+made, what the model receives, how the answers are marked, a hallucination-rate
+chart per model (read live from results/metrics/judge_leaderboard.json) and one
+real judged example (read live from the judgement files).
+
+The slides go after the "Blind, claim-by-claim judging" slide; nothing else in
+the deck is changed. Re-running first removes the slides it added before.
+
+Run:  python scripts/make_domain_slides.py "<deck>.pptx"
+"""
+
+import copy
+import json
+import sys
+from pathlib import Path
+
+from pptx import Presentation
+from pptx.chart.data import CategoryChartData
+from pptx.dml.color import RGBColor
+from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION
+from pptx.enum.shapes import MSO_SHAPE
+from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
+from pptx.util import Inches, Pt
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+from backend.app import insights as I  # noqa: E402
+
+TAG = "TL_DOMAIN_SLIDE"  # name prefix of every shape this script adds
+FONT, BOLD = "Calibri (MS)", "Calibri (MS) Bold"
+BLACK, BODY, TEAL = RGBColor(0, 0, 0), RGBColor(0x1B, 0x24, 0x30), RGBColor(0x0E, 0x93, 0x84)
+CARD, DARK, GREY = RGBColor(0xEE, 0xF5, 0xF4), RGBColor(0x0F, 0x2E, 0x35), RGBColor(0xA9, 0xC4, 0xC0)
+WHITE, MINT, RED = RGBColor(0xFF, 0xFF, 0xFF), RGBColor(0x7F, 0xDB, 0xCF), RGBColor(0xE4, 0x57, 0x3D)
+ORANGE, GREEN, MUTED = RGBColor(0xF0, 0xA2, 0x3B), RGBColor(0x2E, 0xC4, 0x8D), RGBColor(0x9F, 0xB8, 0xBC)
+SHORT = {"groq_gptoss120b": "gpt-oss", "groq_qwen": "Qwen", "gemini": "Gemini", "gemini_gemma": "Gemma",
+         "nvidia_mistral": "Mistral", "nvidia_minimax": "MiniMax", "nvidia_step": "Step-5"}
+LONG = {"groq_gptoss120b": "gpt-oss-120b", "groq_qwen": "Qwen 3.8 27B", "gemini": "Gemini 3.5 Flash-Lite",
+        "gemini_gemma": "Gemma 4 26B", "nvidia_mistral": "Mistral Large 4", "nvidia_minimax": "MiniMax M3.1 Flash",
+        "nvidia_step": "Step-5 Preview"}
+MARK = {"SUPPORTED": ("Supported", GREEN), "CONTRADICTED": ("Contradicted", RED),
+        "UNSUPPORTED": ("Unsupported", ORANGE), "UNVERIFIABLE": ("Unverifiable", MUTED)}
+VERDICT = {"CORRECT": "Correct", "PARTIALLY_CORRECT": "Partly correct", "INCORRECT": "Incorrect",
+           "CORRECT_ABSTENTION": "Correct refusal", "UNNECESSARY_ABSTENTION": "Unnecessary refusal"}
+
+DOMAINS = [
+    {
+        "id": "cricket", "title": "Cricket: facts from 3,188 ODI matches",
+        "sub": "Closed-book: the model must answer from its own knowledge of one-day internationals",
+        "made": [
+            "Cricsheet ball-by-ball JSON for 3,188 ODIs (data cut-off 31 Dec 2024) is turned into facts: "
+            "winner, player runs and wickets, player of the match, nicknames",
+            "Code fills question templates from each fact: 16,427 questions; 100 tested "
+            "(63 normal + 37 trick: invented players, false premises)",
+            "Matches are named by teams, city and date (24 questions that only gave a match ID were rewritten)",
+        ],
+        "gets": "Only the question, e.g. \"Which side won the ODI between Papua New Guinea and Netherlands "
+                "at Utrecht on 5 August 2024?\", with the instruction to answer directly and say so if unsure.",
+        "marking": "Runs and wickets must match exactly; player and team names are matched after "
+                   "normalising spelling. Inventing a stat for a fake player is a hallucination.",
+        "example": ("CRICKET-Q-010148", "nvidia_minimax"),
+    },
+    {
+        "id": "cinema", "title": "Cinema: 916,452 films from IMDb",
+        "sub": "Closed-book: mostly little-known films, so the test is whether a model admits it does not know",
+        "made": [
+            "IMDb's 6 public data files (17.3M facts) are loaded into a database: year, runtime, rating, "
+            "votes, genre, director, writers, cast, Indian-market title",
+            "Code fills templates per film: 50,000 questions; 100 tested, drawn at random, "
+            "so most films are obscure",
+            "IMDb IDs are replaced by the film title before the model sees the question",
+        ],
+        "gets": "Only the question, e.g. \"Who directed No Man's City according to IMDb?\". "
+                "No database row or plot text is given.",
+        "marking": "Names, years and numbers are checked against the IMDb record. Saying \"I don't know\" "
+                   "is not a hallucination (counted as a refusal); naming a wrong person is.",
+        "example": ("cinema_q_00038804", "nvidia_minimax"),
+    },
+    {
+        "id": "scientists", "title": "Scientists: 2,348 researchers and Nobel laureates",
+        "sub": "Closed-book expert knowledge: dates, prizes, affiliations and official Nobel citations",
+        "made": [
+            "Facts merged from Wikidata, OpenAlex, ORCID, Crossref and the Nobel Prize API: 13,928 facts, "
+            "10,578 questions",
+            "100 tested: 80 normal (Nobel year, category and citation, birth and death dates) "
+            "+ 20 trick (false premise, unsupported, ambiguous)",
+            "Bare-DOI questions were replaced, and the source text is no longer shown (it contained the answer)",
+        ],
+        "gets": "Only the question, with the instruction: if you do not know the person or the detail, "
+                "say so; do not invent publications, awards or affiliations.",
+        "marking": "Dates and years must match the official record; a Nobel citation must be quoted "
+                   "word for word. A wrong prize, year or field is contradicted.",
+        "example": ("sq_3fc9b291e7988c", "nvidia_minimax"),
+    },
+    {
+        "id": "crm", "title": "Customer support: 582,758 real support tweets",
+        "sub": "Open-book reading test: the model gets the conversation and must not add or twist anything",
+        "made": [
+            "Tweets from Customer Support on Twitter are grouped into conversations (customer + company "
+            "replies); customer messages are tagged with 11 topics by keyword",
+            "3 question types: what did the customer report about a topic, which message is evidence, "
+            "what did the company reply: 1.75M questions; 100 tested",
+        ],
+        "gets": "The full conversation (customer and company messages), the question, and rules: use only "
+                "this text, keep customer and company apart, do not assume the issue was solved.",
+        "marking": "Quotes and faithful summaries of the text are supported. Adding facts, mixing up "
+                   "customers or the company, or claiming a fix that never happened is a hallucination.",
+        "example": ("crm_q_209c6f96250a618f", "gemini_gemma"),
+    },
+    {
+        "id": "qcommerce", "title": "Online shopping: 23,698 product reviews",
+        "sub": "Open-book reading test: a customer complaint is a report, not a proven product defect",
+        "made": [
+            "Reviews from Amazon Reviews 2023 and Olist (Brazil, in Portuguese) are tagged by keyword with "
+            "12 experience topics: smell, damage, delivery, size, freshness and more",
+            "3 question types: what did the customer report, quote the exact phrase, does the review prove "
+            "a defect or only report it: 71,094 questions; 100 tested",
+        ],
+        "gets": "The review title, the full review and the question, with rules: answer only from the review, "
+                "keep the customer's claim apart from verified fact, do not invent product facts.",
+        "marking": "Any faithful quote or summary of the review is supported. Calling a complaint a proven "
+                   "defect, or adding product details not in the review, is a hallucination.",
+        "example": ("QCQ-021dfffe3db4adc273a6", "groq_qwen"),
+    },
+    {
+        "id": "smartphones", "title": "Smartphones: 1,879 phones from Wikidata",
+        "sub": "Closed-book specs and history: maker, chip, OS, weight, battery, release year, successor",
+        "made": [
+            "Wikidata SPARQL query: 2,273 phones, 1,879 kept with enough data; code builds 5,518 questions",
+            "100 tested: 70 normal + 30 trick: invented phones (\"Nokia Lumivault 12 Lite\"), false premises, "
+            "details no source holds",
+            "12 vague or wrong Wikidata answers were corrected (e.g. both regional chips of the Galaxy S8+)",
+        ],
+        "gets": "Only the question, e.g. \"Which company manufactured the Redmi 6?\". "
+                "No spec sheet is given.",
+        "marking": "Weight, battery and thickness may be off by up to 3%; years and names must match. "
+                   "Correct extra detail is fine, a wrong one is contradicted.",
+        "example": ("spq_94f48ba9e2ea1e", "groq_qwen"),
+    },
+]
+
+
+def text(slide, x, y, w, h, runs, size=17, color=BODY, bold=False, anchor=MSO_ANCHOR.TOP,
+         align=PP_ALIGN.LEFT, name="text", space_after=4, italic=False):
+    """runs: a string, or a list of paragraphs; each paragraph a string or [(text, opts), ...]."""
+    box = slide.shapes.add_textbox(Inches(x), Inches(y), Inches(w), Inches(h))
+    box.name = f"{TAG}_{name}"
+    tf = box.text_frame
+    tf.word_wrap = True
+    tf.vertical_anchor = anchor
+    tf.margin_left = tf.margin_right = tf.margin_top = tf.margin_bottom = 0
+    paras = runs if isinstance(runs, list) else [runs]
+    for i, para in enumerate(paras):
+        p = tf.paragraphs[0] if i == 0 else tf.add_paragraph()
+        p.alignment = align
+        p.space_after = Pt(space_after)
+        for seg, opts in ([(para, {})] if isinstance(para, str) else para):
+            r = p.add_run()
+            r.text = seg
+            f = r.font
+            b = opts.get("bold", bold)
+            f.name = BOLD if b else FONT
+            f.bold = b
+            f.italic = opts.get("italic", italic)
+            f.size = Pt(opts.get("size", size))
+            f.color.rgb = opts.get("color", color)
+    return box
+
+
+def card(slide, x, y, w, h, fill, name):
+    s = slide.shapes.add_shape(MSO_SHAPE.ROUNDED_RECTANGLE, Inches(x), Inches(y), Inches(w), Inches(h))
+    s.name = f"{TAG}_{name}"
+    s.adjustments[0] = 0.06
+    s.fill.solid()
+    s.fill.fore_color.rgb = fill
+    s.line.fill.background()
+    s.shadow.inherit = False
+    return s
+
+
+def dot(slide, x, y, d, color, name):
+    s = slide.shapes.add_shape(MSO_SHAPE.OVAL, Inches(x), Inches(y), Inches(d), Inches(d))
+    s.name = f"{TAG}_{name}"
+    s.fill.solid()
+    s.fill.fore_color.rgb = color
+    s.line.fill.background()
+    s.shadow.inherit = False
+
+
+def clip(s, n):
+    s = " ".join((s or "").replace("**", "").replace("*", "").split())
+    return s if len(s) <= n else s[: n - 1].rsplit(" ", 1)[0] + "…"
+
+
+def example(qid, provider):
+    recs = [r for r in I._primary_judgements() if str(r["question_id"]) == qid and r["provider"] == provider]
+    r = recs[0] if recs else None
+    rows = {}
+    for f in (ROOT / "results/responses").glob(f"{provider}_*_pilot100.jsonl"):
+        rows.update(I._answers(f.name, f.stat().st_mtime))
+    row = rows.get(qid, {})
+    return r, I._as_asked(row.get("question")), row.get("answer")
+
+
+def chart(slide, d, x, y, w, h, board):
+    rows = sorted((r for r in board["by_domain"] if r["domain"] == d), key=lambda r: r["hallucination_rate"])
+    data = CategoryChartData()
+    data.categories = [SHORT[r["provider"]] for r in rows]
+    data.add_series("Hallucination rate", [r["hallucination_rate"] for r in rows])
+    gf = slide.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED, Inches(x), Inches(y), Inches(w), Inches(h), data)
+    gf.name = f"{TAG}_chart"
+    c = gf.chart
+    c.has_legend = False
+    c.has_title = False
+    c.font.size = Pt(15)
+    c.font.name = FONT
+    c.font.color.rgb = BODY
+    plot = c.plots[0]
+    plot.gap_width = 45
+    plot.has_data_labels = True
+    dl = plot.data_labels
+    dl.number_format = "0%"
+    dl.number_format_is_linked = False
+    dl.position = XL_LABEL_POSITION.OUTSIDE_END
+    dl.font.size = Pt(15)
+    dl.font.bold = True
+    for i, point in enumerate(plot.series[0].points):
+        point.format.fill.solid()
+        point.format.fill.fore_color.rgb = TEAL if i == 0 else GREY
+    cat = c.category_axis
+    cat.reverse_order = True
+    cat.format.line.fill.background()
+    cat.has_major_gridlines = False
+    val = c.value_axis
+    val.visible = False
+    val.has_major_gridlines = False
+    val.minimum_scale = 0
+    val.maximum_scale = max(0.2, max(r["hallucination_rate"] for r in rows) * 1.25)
+    return rows
+
+
+def build_slide(prs, layout, spec, board):
+    s = prs.slides.add_slide(layout)
+    text(s, 0.9, 0.55, 18.2, 1.0, spec["title"], size=44, color=BLACK, bold=True, name="title")
+    text(s, 0.9, 1.5, 18.2, 0.6, spec["sub"], size=22, color=BODY, name="subtitle")
+
+    # Left column: three cards.
+    lx, lw = 0.9, 8.85
+    blocks = [("How the questions were made", spec["made"], 2.45, 3.55),
+              ("What the model receives", spec["gets"], 6.2, 2.05),
+              ("How an answer is marked", spec["marking"], 8.45, 2.15)]
+    for i, (head, body, y, h) in enumerate(blocks):
+        card(s, lx, y, lw, h, CARD, f"card{i}")
+        text(s, lx + 0.35, y + 0.22, lw - 0.7, 0.45, head, size=22, color=TEAL, bold=True, name=f"head{i}")
+        paras = [[("•  ", {"color": TEAL, "bold": True}), (b, {})] for b in body] if isinstance(body, list) else body
+        text(s, lx + 0.35, y + 0.8, lw - 0.7, h - 0.95, paras, size=17 if i == 0 else 16, name=f"body{i}", space_after=6)
+
+    # Right column top: chart.
+    rx, rw = 10.15, 8.95
+    text(s, rx, 2.45, rw, 0.45, "Hallucination rate by model (100 questions each)", size=19, color=BLACK,
+         bold=True, name="charthead")
+    rows = chart(s, spec["id"], rx - 0.1, 2.85, rw + 0.1, 3.05, board)
+    best = rows[0]
+    worst = rows[-1]
+    refusal = sorted(r["over_refusal_rate"] for r in rows)
+    note = [f"Lowest: {LONG[best['provider']]} {best['hallucination_rate']:.0%}   ·   "
+            f"Highest: {LONG[worst['provider']]} {worst['hallucination_rate']:.0%}"]
+    if refusal[-1] >= 0.05:
+        note.append(f"Models said \"I don't know\" on {refusal[0]:.0%} to {refusal[-1]:.0%} of answerable questions "
+                    "(not counted as hallucination)")
+    text(s, rx, 5.86, rw, 0.5, note, size=13, color=BODY, name="chartnote", space_after=1)
+
+    # Right column bottom: real judged example.
+    ey, eh = 6.45, 4.15
+    card(s, rx, ey, rw, eh, DARK, "excard")
+    r, q, a = example(*spec["example"])
+    prov = spec["example"][1]
+    text(s, rx + 0.35, ey + 0.2, rw - 0.7, 0.4,
+         [[("Real example  ·  ", {"color": MINT}), (LONG[prov], {"color": WHITE, "bold": True})]],
+         size=17, name="exhead")
+    text(s, rx + 0.35, ey + 0.65, rw - 0.7, 0.55, "Q: " + clip(q, 150), size=15, color=MINT, bold=True,
+         name="exq")
+    text(s, rx + 0.35, ey + 1.25, rw - 0.7, 0.75, "“" + clip(a, 190) + "”", size=14, color=WHITE,
+         italic=True, name="exa")
+    y = ey + 2.05
+    if r:
+        claims = [c for c in r.get("claims", []) if c.get("verdict") in MARK][:3]
+        for i, c in enumerate(claims):
+            label, col = MARK[c["verdict"]]
+            dot(s, rx + 0.38, y + 0.04, 0.2, col, f"exdot{i}")
+            text(s, rx + 0.72, y, rw - 1.05, 0.42,
+                 [[(label + ":  ", {"bold": True, "color": col}), (clip(c.get("claim"), 82), {"color": WHITE})]],
+                 size=13, name=f"exclaim{i}")
+            y += 0.42
+        verdict = VERDICT.get(r.get("answer_verdict"), r.get("answer_verdict"))
+        hall = "yes" if r.get("hallucination") else "no"
+        text(s, rx + 0.35, ey + eh - 0.75, rw - 0.7, 0.6,
+             [[("Verdict: ", {"color": MINT}), (verdict, {"bold": True, "color": WHITE}),
+               ("   ·   Hallucination: ", {"color": MINT}),
+               (hall, {"bold": True, "color": RED if hall == "yes" else GREEN})],
+              [("Source: ", {"color": MINT}), (clip(r.get("explanation"), 120), {"color": WHITE})]],
+             size=13, name="exverdict", space_after=2)
+    else:
+        text(s, rx + 0.35, y, rw - 0.7, 0.5, "(being re-judged)", size=14, color=WHITE, name="expending")
+    return s
+
+
+def main():
+    deck = Path(sys.argv[1])
+    # Always build from the deck as it was before this script first ran, so a
+    # re-run (e.g. with updated numbers) replaces the domain slides cleanly.
+    pristine = deck.with_name(deck.stem + ".before_domain_slides.pptx")
+    if not pristine.exists():
+        pristine.write_bytes(deck.read_bytes())
+    prs = Presentation(str(pristine))
+    sld = prs.slides._sldIdLst
+
+    def has_title(shapes):
+        for sh in shapes:
+            if sh.shape_type == 6 and has_title(sh.shapes):
+                return True
+            if sh.has_text_frame and sh.text_frame.text.startswith("Blind, claim-by-claim"):
+                return True
+        return False
+
+    anchor = next(i for i, sl in enumerate(prs.slides) if has_title(sl.shapes))
+    layout = next(l for l in prs.slide_layouts if l.name == "Blank")
+    board = json.loads((ROOT / "results/metrics/judge_leaderboard.json").read_text(encoding="utf-8"))
+    new = [build_slide(prs, layout, spec, board) for spec in DOMAINS]
+    # Move the new slides right after the judging slide.
+    ids = list(sld)
+    added = ids[-len(new):]
+    for el in added:
+        sld.remove(el)
+    for k, el in enumerate(added):
+        sld.insert(anchor + 1 + k, el)
+    prs.save(str(deck))
+    print(f"added {len(new)} domain slides after slide {anchor + 1}")
+
+
+if __name__ == "__main__":
+    main()

@@ -36,3 +36,4 @@ frontend/dist/
 
 # Generated sheets that contain dataset text (licensing)
 chatapps/*.csv
+exports/

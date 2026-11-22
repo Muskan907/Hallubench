@@ -105,7 +105,7 @@ DOMAINS = [
                 "this text, keep customer and company apart, do not assume the issue was solved.",
         "marking": "Quotes and faithful summaries of the text are supported. Adding facts, mixing up "
                    "customers or the company, or claiming a fix that never happened is a hallucination.",
-        "example": ("crm_q_209c6f96250a618f", "gemini_gemma"),
+        "example": ("crm_q_627133716e5bc831", "groq_qwen"),
     },
     {
         "id": "qcommerce", "title": "Online shopping: 23,698 product reviews",
@@ -120,7 +120,7 @@ DOMAINS = [
                 "keep the customer's claim apart from verified fact, do not invent product facts.",
         "marking": "Any faithful quote or summary of the review is supported. Calling a complaint a proven "
                    "defect, or adding product details not in the review, is a hallucination.",
-        "example": ("QCQ-021dfffe3db4adc273a6", "groq_qwen"),
+        "example": ("QCQ-f79dec4bc6662affcc1f", "groq_gptoss120b"),
     },
     {
         "id": "smartphones", "title": "Smartphones: 1,879 phones from Wikidata",

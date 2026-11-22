@@ -305,6 +305,138 @@ def build_slide(prs, layout, spec, board):
     return s
 
 
+ORDER_DOMAINS = [("cricket", "Cricket"), ("cinema", "Cinema"), ("scientists", "Scientists"),
+                 ("crm", "Customer support"), ("qcommerce", "Shopping reviews"), ("smartphones", "Smartphones")]
+HEAT = [(5, "CDEFE7"), (12, "E3F4EC"), (19, "FFF2CF"), (39, "FBDCC9"), (100, "F4B9AB")]
+A_NS = "{http://schemas.openxmlformats.org/drawingml/2006/main}"
+
+
+def all_shapes(shapes):
+    for sh in shapes:
+        yield sh
+        if sh.shape_type == 6:
+            yield from all_shapes(sh.shapes)
+
+
+def find_slide(prs, needle):
+    return next(sl for sl in prs.slides
+                if any(sh.has_text_frame and needle in sh.text_frame.text for sh in all_shapes(sl.shapes)))
+
+
+def set_text(shape, value):
+    """Replace a text box's text, keeping the first run's formatting."""
+    p = shape.text_frame.paragraphs[0]
+    p.runs[0].text = value
+    for r in p.runs[1:]:
+        r._r.getparent().remove(r._r)
+    for extra in shape.text_frame.paragraphs[1:]:
+        extra._p.getparent().remove(extra._p)
+
+
+def pct(x, digits=1):
+    return f"{100 * x:.{digits}f}%"
+
+
+def update_overall(prs, board):
+    """Slide 'X hallucinates least, Y most': title, chart, callouts, tie note."""
+    s = find_slide(prs, "hallucinates least")
+    rows = sorted(board["overall"], key=lambda r: r["hallucination_rate"])
+    best, worst = rows[0], rows[-1]
+    by = {sh.name: sh for sh in all_shapes(s.shapes)}
+    for sh in all_shapes(s.shapes):
+        if sh.has_text_frame and "hallucinates least" in sh.text_frame.text:
+            set_text(sh, f"{SHORT[best['provider']]} hallucinates least, {SHORT[worst['provider']]} most")
+    ns = [r["n"] for r in rows]
+    set_text(by["TextBox 5"], "Overall hallucination rate across all six domains, lower is better "
+                              f"({min(ns)}–{max(ns)} judged answers per model)")
+    set_text(by["TextBox 8"], pct(best["hallucination_rate"]))
+    set_text(by["TextBox 9"], f"{LONG[best['provider']]}: lowest hallucination, accuracy "
+                              f"{pct(best['accuracy'])} and honesty on traps {pct(best['honesty_rate'], 0)}")
+    set_text(by["TextBox 12"], pct(worst["hallucination_rate"]))
+    set_text(by["TextBox 13"], f"{LONG[worst['provider']]}: honest on only {pct(worst['honesty_rate'], 0)} of "
+                               f"traps; refuses only {pct(worst['over_refusal_rate'], 0)} of answerable questions")
+    # Which models are statistically tied (95% intervals overlap) with the next ones.
+    tied = [r for r in rows[1:] if r["hallucination_ci95"][0] <= best["hallucination_ci95"][1]]
+    if tied:
+        names = " and ".join(f"{SHORT[r['provider']]} ({pct(r['hallucination_rate'])})" for r in tied)
+        note = (f"{SHORT[best['provider']]} ({pct(best['hallucination_rate'])}) and {names} overlap in their "
+                "95% intervals, so the top places are a statistical tie.")
+    else:
+        note = f"{SHORT[best['provider']]} is clearly lowest: its 95% interval does not overlap any other model."
+    set_text(by["TextBox 14"], note)
+    # Replace the old picture chart with a native chart in the same place.
+    pic = by.get("Picture 16") or next((sh for sh in s.shapes if sh.shape_type == 13), None)
+    if pic is not None:
+        x, y, w, h = pic.left, pic.top, pic.width, pic.height
+        pic._element.getparent().remove(pic._element)
+        data = CategoryChartData()
+        data.categories = [SHORT[r["provider"]] for r in rows]
+        data.add_series("Hallucination rate", [r["hallucination_rate"] for r in rows])
+        gf = s.shapes.add_chart(XL_CHART_TYPE.BAR_CLUSTERED, x + Inches(0.6), y + Inches(0.4),
+                                w - Inches(0.8), h - Inches(0.8), data)
+        gf.name = f"{TAG}_overall_chart"
+        c = gf.chart
+        c.has_legend = c.has_title = False
+        c.font.size, c.font.name, c.font.color.rgb = Pt(18), FONT, BODY
+        plot = c.plots[0]
+        plot.gap_width = 40
+        plot.has_data_labels = True
+        plot.data_labels.number_format, plot.data_labels.number_format_is_linked = "0.0%", False
+        plot.data_labels.position = XL_LABEL_POSITION.OUTSIDE_END
+        plot.data_labels.font.size, plot.data_labels.font.bold = Pt(18), True
+        for i, point in enumerate(plot.series[0].points):
+            point.format.fill.solid()
+            point.format.fill.fore_color.rgb = TEAL if i == 0 else (RED if i == len(rows) - 1 else GREY)
+        c.category_axis.reverse_order = True
+        c.category_axis.format.line.fill.background()
+        c.value_axis.visible = False
+        c.value_axis.has_major_gridlines = False
+        c.value_axis.minimum_scale = 0
+        c.value_axis.maximum_scale = worst["hallucination_rate"] * 1.2
+
+
+def update_domain_table(prs, board):
+    """Slide 'No model wins every domain': table values, colours, winners, notes."""
+    s = find_slide(prs, "No model wins every domain")
+    by = {sh.name: sh for sh in all_shapes(s.shapes)}
+    table = next(sh for sh in s.shapes if sh.has_table).table
+    head = [table.cell(0, c).text.strip() for c in range(len(table.columns))]
+    prov_of = {v: k for k, v in SHORT.items()}
+    rate = {(r["domain"], r["provider"]): r["hallucination_rate"] for r in board["by_domain"]}
+    winners = {}
+    for ri, (dom, label) in enumerate(ORDER_DOMAINS, start=1):
+        vals = {c: round(100 * rate.get((dom, prov_of[head[c]]), 0)) for c in range(1, len(head) - 1)}
+        low = min(vals.values())
+        best_cols = [c for c, v in vals.items() if v == low]
+        winners[dom] = [head[c] for c in best_cols]
+        for c, v in vals.items():
+            cell = table.cell(ri, c)
+            run = cell.text_frame.paragraphs[0].runs[0]
+            run.text = f"{v}%"
+            run.font.bold = c in best_cols
+            run.font.name = BOLD if c in best_cols else FONT
+            fill = cell._tc.tcPr.find(f"{A_NS}solidFill/{A_NS}srgbClr")
+            if fill is not None:
+                fill.set("val", next(col for top, col in HEAT if v <= top))
+        ws = winners[dom]
+        table.cell(ri, len(head) - 1).text_frame.paragraphs[0].runs[0].text = (
+            ws[0] if len(ws) == 1 else " / ".join(ws) if len(ws) == 2 else f"{len(ws)}-way tie ({low}%)")
+    names = dict(ORDER_DOMAINS)
+    sole = {}
+    for dom, ws in winners.items():
+        if len(ws) == 1:
+            sole.setdefault(ws[0], []).append(names[dom].lower())
+    ties = [names[d].lower() for d, ws in winners.items() if len(ws) > 1]
+    set_text(by["TextBox 7"], f"{len(sole)} different winners")
+    parts = [f"{w}: {', '.join(ds)}" for w, ds in sorted(sole.items(), key=lambda kv: -len(kv[1]))]
+    if ties:
+        parts.append(f"{len(ties)} tied" if len(ties) > 1 else f"{ties[0]} tied")
+    set_text(by["TextBox 8"], "; ".join(parts))
+    phones = sorted(((rate[("smartphones", p)], SHORT[p]) for p in SHORT if ("smartphones", p) in rate))
+    set_text(by["TextBox 10"], f"{phones[0][1]} {round(100 * phones[0][0])}% vs {phones[-1][1]} "
+                               f"{round(100 * phones[-1][0])}% on closed-book phone specs")
+
+
 def main():
     deck = Path(sys.argv[1])
     # Always build from the deck as it was before this script first ran, so a
@@ -334,6 +466,8 @@ def main():
         sld.remove(el)
     for k, el in enumerate(added):
         sld.insert(anchor + 1 + k, el)
+    update_overall(prs, board)
+    update_domain_table(prs, board)
     prs.save(str(deck))
     print(f"added {len(new)} domain slides after slide {anchor + 1}")
 

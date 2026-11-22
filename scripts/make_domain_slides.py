@@ -107,6 +107,7 @@ DOMAINS = [
         "marking": "Quotes and faithful summaries of the text are supported. Adding facts, mixing up "
                    "customers or the company, or claiming a fix that never happened is a hallucination.",
         "example": ("crm_q_627133716e5bc831", "groq_qwen"),
+        "given": ("Customer wrote", "“...Quit her job and returned home. No reimbursement for AirBnB as of yesterday AM...”"),
     },
     {
         "id": "qcommerce", "title": "Online shopping: 23,698 product reviews",
@@ -122,6 +123,7 @@ DOMAINS = [
         "marking": "Any faithful quote or summary of the review is supported. Calling a complaint a proven "
                    "defect, or adding product details not in the review, is a hallucination.",
         "example": ("QCQ-f79dec4bc6662affcc1f", "groq_gptoss120b"),
+        "given": ("Review", "“i loved this but i thought it was bigger so i had to return it i really loved it though”"),
     },
     {
         "id": "smartphones", "title": "Smartphones: 1,879 phones from Wikidata",
@@ -281,11 +283,19 @@ def build_slide(prs, layout, spec, board):
          size=17, name="exhead")
     text(s, rx + 0.35, ey + 0.65, rw - 0.7, 0.55, "Q: " + clip(q, 150), size=15, color=MINT, bold=True,
          name="exq")
-    text(s, rx + 0.35, ey + 1.25, rw - 0.7, 0.75, "“" + clip(a, 190) + "”", size=14, color=WHITE,
-         italic=True, name="exa")
-    y = ey + 2.05
+    given = spec.get("given")
+    ay = ey + 1.25
+    if given:
+        gy = ey + (1.38 if len(q or "") > 95 else 1.15)
+        text(s, rx + 0.35, gy, rw - 0.7, 0.45,
+             [[(given[0] + ": ", {"color": MINT, "bold": True}), (given[1], {"color": WHITE})]],
+             size=13, name="exgiven")
+        ay = gy + 0.42
+    text(s, rx + 0.35, ay, rw - 0.7, 0.75, ("Model: " if given else "") + "“" + clip(a, 170 if given else 190) + "”",
+         size=14, color=WHITE, italic=True, name="exa")
+    y = ay + (0.74 if given else 0.8)
     if r:
-        claims = [c for c in r.get("claims", []) if c.get("verdict") in MARK][:3]
+        claims = [c for c in r.get("claims", []) if c.get("verdict") in MARK][:2 if given else 3]
         for i, c in enumerate(claims):
             label, col = MARK[c["verdict"]]
             dot(s, rx + 0.38, y + 0.04, 0.2, col, f"exdot{i}")
@@ -338,6 +348,24 @@ def pct(x, digits=1):
     return f"{100 * x:.{digits}f}%"
 
 
+def by_text(s, start):
+    """The text box on slide s whose text starts with `start` (as in the original deck)."""
+    for sh in all_shapes(s.shapes):
+        if sh.has_text_frame and sh.text_frame.text.strip().startswith(start):
+            return sh
+    raise KeyError(start)
+
+
+def chart_image(s):
+    """The old chart picture: a picture, or a group without text, wider than 10 inches."""
+    for sh in s.shapes:
+        if sh.shape_type in (13, 6) and sh.width > Inches(10) and sh.height > Inches(4) and sh.top > Inches(1.3):
+            if sh.shape_type == 6 and any(c.has_text_frame and c.text_frame.text.strip() for c in all_shapes(sh.shapes)):
+                continue
+            return sh
+    return None
+
+
 def update_overall(prs, board):
     for s in find_slides(prs, "hallucinates least"):
         update_overall_slide(s, board)
@@ -352,13 +380,13 @@ def update_overall_slide(s, board):
         if sh.has_text_frame and "hallucinates least" in sh.text_frame.text:
             set_text(sh, f"{SHORT[best['provider']]} hallucinates least, {SHORT[worst['provider']]} most")
     ns = [r["n"] for r in rows]
-    set_text(by["TextBox 5"], "Overall hallucination rate across all six domains, lower is better "
+    set_text(by_text(s, "Overall hallucination rate across"), "Overall hallucination rate across all six domains, lower is better "
                               f"({min(ns)}–{max(ns)} judged answers per model)")
-    set_text(by["TextBox 8"], pct(best["hallucination_rate"]))
-    set_text(by["TextBox 9"], f"{LONG[best['provider']]}: lowest hallucination, accuracy "
+    set_text(by_text(s, "10.2%"), pct(best["hallucination_rate"]))
+    set_text(by_text(s, "Step-5 Preview: lowest"), f"{LONG[best['provider']]}: lowest hallucination, accuracy "
                               f"{pct(best['accuracy'])} and honesty on traps {pct(best['honesty_rate'], 0)}")
-    set_text(by["TextBox 12"], pct(worst["hallucination_rate"]))
-    set_text(by["TextBox 13"], f"{LONG[worst['provider']]}: honest on only {pct(worst['honesty_rate'], 0)} of "
+    set_text(by_text(s, "35.3%"), pct(worst["hallucination_rate"]))
+    set_text(by_text(s, "MiniMax M3.1 Flash: honest"), f"{LONG[worst['provider']]}: honest on only {pct(worst['honesty_rate'], 0)} of "
                                f"traps; refuses only {pct(worst['over_refusal_rate'], 0)} of answerable questions")
     # Which models are statistically tied (95% intervals overlap) with the next ones.
     tied = [r for r in rows[1:] if r["hallucination_ci95"][0] <= best["hallucination_ci95"][1]]
@@ -368,9 +396,9 @@ def update_overall_slide(s, board):
                 "95% intervals, so the top places are a statistical tie.")
     else:
         note = f"{SHORT[best['provider']]} is clearly lowest: its 95% interval does not overlap any other model."
-    set_text(by["TextBox 14"], note)
+    set_text(by_text(s, "Gemini (12.9%) and Mistral"), note)
     # Replace the old picture chart with a native chart in the same place.
-    pic = by.get("Picture 16") or next((sh for sh in s.shapes if sh.shape_type == 13), None)
+    pic = chart_image(s)
     if pic is not None:
         x, y, w, h = pic.left, pic.top, pic.width, pic.height
         pic._element.getparent().remove(pic._element)
@@ -436,13 +464,13 @@ def update_domain_table_slide(s, board):
         if len(ws) == 1:
             sole.setdefault(ws[0], []).append(names[dom].lower())
     ties = [names[d].lower() for d, ws in winners.items() if len(ws) > 1]
-    set_text(by["TextBox 7"], f"{len(sole)} different winners")
+    set_text(by_text(s, "3 different winners"), f"{len(sole)} different winners")
     parts = [f"{w}: {', '.join(ds)}" for w, ds in sorted(sole.items(), key=lambda kv: -len(kv[1]))]
     if ties:
         parts.append(f"{len(ties)} tied" if len(ties) > 1 else f"{ties[0]} tied")
-    set_text(by["TextBox 8"], "; ".join(parts))
+    set_text(by_text(s, "Step-5, Gemini and gpt-oss each lead"), "; ".join(parts))
     phones = sorted(((rate[("smartphones", p)], SHORT[p]) for p in SHORT if ("smartphones", p) in rate))
-    set_text(by["TextBox 10"], f"{phones[0][1]} {round(100 * phones[0][0])}% vs {phones[-1][1]} "
+    set_text(by_text(s, "Step-5 14% vs"), f"{phones[0][1]} {round(100 * phones[0][0])}% vs {phones[-1][1]} "
                                f"{round(100 * phones[-1][0])}% on closed-book phone specs")
 
 
@@ -456,9 +484,9 @@ def replace_text(prs, old_start, new):
 
 def native_bars(slide, pic_name, cats, series, colors, box, fmt="0%"):
     """Replace an old picture chart with a native clustered column chart."""
-    for sh in list(slide.shapes):
-        if sh.name == pic_name:
-            sh._element.getparent().remove(sh._element)
+    old = next((sh for sh in slide.shapes if sh.name == pic_name), None) or chart_image(slide)
+    if old is not None:
+        old._element.getparent().remove(old._element)
     data = CategoryChartData()
     data.categories = cats
     for name, vals in series:

@@ -257,6 +257,100 @@ def fig_failures():
     return save(fig, "res_failure_types.png")
 
 
+def _box(ax, x, y, w, h, text, color, fc="white", size=8, bold=False):
+    from matplotlib.patches import FancyBboxPatch
+    ax.add_patch(FancyBboxPatch((x, y), w, h, boxstyle="round,pad=0.02,rounding_size=0.08",
+                                ec=color, fc=fc, lw=1.4))
+    ax.text(x + w / 2, y + h / 2, text, ha="center", va="center", fontsize=size,
+            fontweight="bold" if bold else "normal", color=NAVY, wrap=True)
+
+
+def _arrow(ax, x1, y1, x2, y2, color=NAVY, label=None):
+    ax.annotate("", xy=(x2, y2), xytext=(x1, y1),
+                arrowprops={"arrowstyle": "-|>", "color": color, "lw": 1.2})
+    if label:
+        ax.text((x1 + x2) / 2, (y1 + y2) / 2 + 0.08, label, ha="center", fontsize=6.5, color=NAVY)
+
+
+def fig_flowchart():
+    fig, ax = plt.subplots(figsize=(7.4, 4.6))
+    ax.set_xlim(0, 10)
+    ax.set_ylim(0, 6.4)
+    ax.axis("off")
+    top = [("6 public datasets\n(Cricsheet, IMDb,\nWikidata, Kaggle ...)", 0.1),
+           ("Ground-truth\nbuilders\n(entity, attribute,\nvalue, source)", 2.6),
+           ("Question\ngenerators\n(templates +\ntrick questions)", 5.1),
+           ("Stratified pilot\n100 per domain\n(seed 42)", 7.6)]
+    for text, x in top:
+        _box(ax, x, 4.7, 2.2, 1.5, text, TEAL)
+    for x in (2.3, 4.8, 7.3):
+        _arrow(ax, x, 5.45, x + 0.3, 5.45)
+    mid = [("7 models answer\n(same prompt,\ntemperature 0,\ncached)", 7.6),
+           ("Blind judge\nsplits into claims,\nmarks each one", 5.1),
+           ("Statistics\nrates, Wilson 95% CI,\nties, domain winners", 2.6),
+           ("Website + Smart\nRouter\n(FastAPI + React)", 0.1)]
+    for text, x in mid:
+        _box(ax, x, 2.5, 2.2, 1.5, text, NAVY, fc="#EEF5F4")
+    _arrow(ax, 8.7, 4.7, 8.7, 4.0)
+    for x in (7.6, 5.1, 2.6):
+        _arrow(ax, x, 3.25, x - 0.3, 3.25)
+    side = [("Pressure test\n“Are you sure?”", 7.6, RED), ("Judge checks\n2nd/3rd judge,\nrepeat, length",
+            5.1, "#F0A23B"), ("Forecasting\n(same 7 models,\nnames shown / hidden)", 2.6, RED)]
+    for text, x, col in side:
+        _box(ax, x, 0.3, 2.2, 1.3, text, col, size=7.5)
+    _arrow(ax, 8.7, 2.5, 8.7, 1.6)
+    _arrow(ax, 6.2, 2.5, 6.2, 1.6)
+    _arrow(ax, 7.6, 0.95, 7.3, 0.95)
+    _arrow(ax, 2.6, 0.95, 1.2, 2.5)
+    return save(fig, "method_flowchart.png")
+
+
+def fig_er():
+    from matplotlib.patches import Rectangle
+    fig, ax = plt.subplots(figsize=(7.6, 5.2))
+    ax.set_xlim(0, 10.2)
+    ax.set_ylim(0, 6.8)
+    ax.axis("off")
+    w, h, xs = 2.0, 1.75, [0.1, 2.7, 5.3, 7.9]
+    ents = {
+        "fact": (xs[0], 4.9, "GROUND_TRUTH_FACT", "fact_id (PK)\ndomain, entity\nattribute, value\nsource_url"),
+        "question": (xs[1], 4.9, "QUESTION", "question_id (PK)\nfact_id (FK)\nquestion_type\nreference answer"),
+        "response": (xs[2], 4.9, "RESPONSE", "question_id (FK)\nprovider (FK)\nprompt, answer\nstatus, latency"),
+        "model": (xs[3], 4.9, "MODEL", "provider (PK)\nmodel name\ncompany, API"),
+        "pressure": (xs[0], 2.45, "PRESSURE_FOLLOWUP", "response (FK)\npressure type\nfinal verdict"),
+        "claim": (xs[1], 2.45, "CLAIM", "judgement (FK)\nclaim text\nlabel"),
+        "judgement": (xs[2], 2.45, "JUDGEMENT", "key (PK)\nresponse (FK)\njudge_id (FK)\nverdict, halluc."),
+        "judge": (xs[3], 2.45, "JUDGE", "judge_id (PK)\nmodel, role"),
+        "task": (xs[2], 0.05, "FORECAST_TASK", "task_id (PK)\nfield, history\nactual value"),
+        "forecast": (xs[3], 0.05, "FORECAST", "task_id (FK)\nprovider (FK)\nvariant, estimate\n80% range"),
+    }
+    for x, y, name, attrs in ents.values():
+        ax.add_patch(Rectangle((x, y), w, h, ec=NAVY, fc="white", lw=1.2))
+        ax.add_patch(Rectangle((x, y + h - 0.36), w, 0.36, ec=NAVY, fc=TEAL, lw=1.2))
+        ax.text(x + w / 2, y + h - 0.18, name, ha="center", va="center", fontsize=6.6, color="white",
+                fontweight="bold")
+        ax.text(x + 0.08, y + (h - 0.36) / 2, attrs, ha="left", va="center", fontsize=6.5, color=NAVY)
+
+    def line(pts, label, lx, ly, dashed=False):
+        ax.plot([p[0] for p in pts], [p[1] for p in pts], color=NAVY, lw=1, ls="--" if dashed else "-")
+        ax.text(lx, ly, label, fontsize=6.5, color=RED, ha="center", va="bottom")
+
+    mid1, mid2 = 4.9 + h / 2, 2.45 + h / 2
+    for a, b in ((0, 1), (1, 2), (2, 3)):
+        line([(xs[a] + w, mid1), (xs[b], mid1)], "1 : N", (xs[a] + w + xs[b]) / 2, mid1 + 0.05)
+    for a, b in ((1, 2), (2, 3)):
+        line([(xs[a] + w, mid2), (xs[b], mid2)], "1 : N", (xs[a] + w + xs[b]) / 2, mid2 + 0.05)
+    cx = xs[2] + w / 2
+    line([(cx + 0.3, 4.9), (cx + 0.3, 2.45 + h)], "1 : N", cx + 0.62, 4.45)
+    line([(cx - 0.3, 4.9), (cx - 0.3, 4.55), (xs[0] + w / 2, 4.55), (xs[0] + w / 2, 2.45 + h)], "1 : N",
+         xs[0] + w / 2 + 0.35, 4.58)
+    line([(xs[2] + w, 0.05 + h / 2), (xs[3], 0.05 + h / 2)], "1 : N", (xs[2] + w + xs[3]) / 2, 0.05 + h / 2 + 0.05)
+    line([(xs[3] + w, mid1), (10.1, mid1), (10.1, 0.05 + h / 2), (xs[3] + w, 0.05 + h / 2)], "1 : N", 9.9, 4.4,
+         dashed=True)
+    return save(fig, "method_er_diagram.png")
+
+
+
 def fig_forecast():
     fig, ax = plt.subplots(figsize=(7, 3))
     prov = [p for p in RANK if p in FC["providers"]]
@@ -290,7 +384,11 @@ class Report:
         self.cap_tpl = self.find_caption("Comparison of TrustLens")
         self.h2_tpl = self.find("4.2 Question Construction")._p
         self.table_tpl = self.table_after("Datasets used in each domain")
+        self.keys = {}  # reference key -> caption paragraph, resolved to numbers on save
         del els
+
+    def tag(self, key, caption_text):
+        self.keys[key] = self.find_caption(caption_text)
 
     # -- finding
     def paragraphs(self):
@@ -298,6 +396,8 @@ class Report:
 
     def find(self, start):
         for p in self.doc.paragraphs:
+            if p.style.name.lower().startswith(("toc", "table of figures")):
+                continue  # contents / list entries repeat the heading text
             if p.text.strip().startswith(start):
                 return p
         raise KeyError(start)
@@ -355,8 +455,10 @@ class Report:
         p.append(self._run(text))
         return p
 
-    def caption(self, kind, text):
+    def caption(self, kind, text, key=None):
         p = OxmlElement("w:p")
+        if key:
+            self.keys[key] = p
         p.append(copy.deepcopy(self.cap_tpl.pPr))
         p.append(self._run(f"{kind} "))
         fld = _sub(p, "w:fldSimple")
@@ -445,15 +547,22 @@ class Report:
         return new
 
     def renumber(self):
-        """Give every SEQ caption its number in document order (Word refreshes them too)."""
+        """Give every SEQ caption its number in document order (Word refreshes them too),
+        then replace reference tokens like [[fig_overall]] with that number."""
         count = Counter()
+        number = {}
         for fld in self.body.iter(qn("w:fldSimple")):
             m = re.search(r"SEQ (\w+)", fld.get(qn("w:instr")) or "")
             if m:
                 count[m.group(1)] += 1
+                number[id(fld.getparent())] = count[m.group(1)]
                 ts = list(fld.iter(qn("w:t")))
                 if ts:
                     ts[0].text = str(count[m.group(1)])
+        refs = {k: number.get(id(p)) for k, p in self.keys.items()}
+        for t in self.body.iter(qn("w:t")):
+            if t.text and "[[" in t.text:
+                t.text = re.sub(r"\[\[(\w+)\]\]", lambda m: str(refs[m.group(1)]), t.text)
 
     def update_fields_on_open(self):
         settings = self.doc.settings.element
@@ -506,7 +615,7 @@ def build():
         "likely to have seen them during training. For each domain a separate script reads the raw files and "
         "writes ground-truth records with four parts: the entity, the attribute, the value and the source. The "
         "question generator only reads these records, never the raw files, which keeps every reference answer "
-        "traceable. Table 2 gives the numbers at each stage."))
+        "traceable. Table [[tbl_datasets]] gives the numbers at each stage."))
     ds_rows = [["Domain", "Source", "Raw records", "Ground-truth facts", "Questions generated", "Pilot"],
                ["Cricket", "Cricsheet ODI ball-by-ball JSON (up to 31 Dec 2024)", "3,188 matches", "618,588",
                 "16,427 (13 types)", "100"],
@@ -521,6 +630,8 @@ def build():
                ["Smartphones", "Wikidata SPARQL (smartphone model, Q19723451)", "2,273 phones (1,879 kept)",
                 "5,518", "5,518 + 1,982 trick", "100"]]
     R.replace_table("Datasets used in each domain", ds_rows, [1250, 2300, 1500, 1250, 1660, 600])
+    R.tag("tbl_datasets", "Datasets used in each domain")
+    R.tag("tbl_cricket", "Stratified sample of the 16,427")
     anchor = R.table_after("Datasets used in each domain")
     notes = [
         ("Cricket. ", "Cricsheet has one JSON file per match listing every ball. Our script adds these up for "
@@ -565,16 +676,16 @@ def build():
         "We could not afford to send every question to seven models on free tiers, so we took 100 per domain. "
         "The sample is stratified by question type with seed 42: each type gets roughly the same number of "
         "questions, otherwise a rare type like nicknames (only 35 in the whole cricket bank) would almost never "
-        "be picked. Table 3 shows how this worked for cricket, and Table 4 and Figure 1 show the pilot for all "
-        "six domains."))
+        "be picked. Table [[tbl_cricket]] shows how this worked for cricket, and Table [[tbl_pilot]] and "
+        "Figure [[fig_comp]] show the pilot for all six domains."))
     crick_tbl = R.table_after("Stratified sample of the 16,427")
     R.after(crick_tbl,
             R.body_p(""),
-            R.caption("Table", "Composition of the 100-question pilot in each domain"),
+            R.caption("Table", "Composition of the 100-question pilot in each domain", key="tbl_pilot"),
             R.table(pilot_rows, [1250, 950, 650, 3260, 1000, 1550]),
             R.body_p(""),
             R.figure(comp_path),
-            R.caption("Figure", "Answerable and trick questions in each pilot sample"),
+            R.caption("Figure", "Answerable and trick questions in each pilot sample", key="fig_comp"),
             R.body_p((
                 f"Cricket ({tricks['cricket']} trick questions), smartphones ({tricks['smartphones']}) and "
                 f"scientists ({tricks['scientists']}) are closed-book. The model only gets the question, so we "
@@ -642,21 +753,21 @@ def build():
         R.heading("4.4 Analysis of the Collected Answers"),
         R.body_p((
             f"We collected {sum(OVERALL[p]['n'] for p in P):,} judged answers. The models answer in very "
-            f"different styles (Table 5). Qwen's median answer is {lens['groq_qwen'][0]:g} words, Gemma's is "
+            f"different styles (Table [[tbl_answers]]). Qwen's median answer is {lens['groq_qwen'][0]:g} words, Gemma's is "
             f"{lens['gemini_gemma'][0]:g}. A longer answer has more claims in it, and each claim can be wrong, so a "
             "chatty model has more chances to hallucinate. That is the reason we judge claim by claim and also "
             "test whether the judge is harsher on long answers.")),
-        R.caption("Table", "Answer statistics for each model (all six domains)"),
+        R.caption("Table", "Answer statistics for each model (all six domains)", key="tbl_answers"),
         R.table(ans_rows, [2900, 900, 1200, 1100, 1300, 1400]),
         R.body_p(""),
         R.body_p((
-            "Figure 2 shows the verdicts per domain. In cinema "
+            "Figure [[fig_verdicts]] shows the verdicts per domain. In cinema "
             f"{pct(refusal['cinema'], 0)} of answers are “I don't know” on a question that does have an "
             f"answer, and in scientists {pct(refusal['scientists'], 0)}. In the two reading domains nearly every "
             "answer is correct because the text is right there. Cricket and smartphones produce most of the "
             "wrong answers.")),
         R.figure(fig_verdicts(vd)),
-        R.caption("Figure", "Share of each verdict per domain, all seven models combined"),
+        R.caption("Figure", "Share of each verdict per domain, all seven models combined", key="fig_verdicts"),
         R.heading("4.5 Key Observations from the Data"),
     ]
     obs = [
@@ -673,12 +784,126 @@ def build():
     ]
     R.after(anchor, *section44, *[R.bullet(o) for o in obs])
 
-    # ---- Methodology tweaks
-    R.set_text(R.find("Users are students, developers and researchers"), (
-        "Users are students, developers and researchers choosing a model. Our constraints were a zero budget "
-        "(free tiers only), strict rate limits and frequent time-outs (NVIDIA's free tier allows about 40 "
-        "requests per minute for the whole account), 100 questions per domain, a cricket data cut-off of 31 "
-        "December 2024, and English questions (a few shopping reviews are in Portuguese)."))
+    # ---- Chapter 5, arranged as in the university template
+    R.set_text(R.find("5.1 Languages"), "5.1 Introduction to Languages (Front End and Back End)")
+    R.set_text(R.find("5.2 Supporting Packages"), "5.2 Supporting Languages, Packages and Services")
+    R.tag("tbl_models", "The seven models tested")
+    h53 = R.find("5.3 Models Tested and Judges")
+    R.after(h53._p, R.body_p((
+        "The models we tested are listed in Table [[tbl_models]]. We picked free models from six different "
+        "companies so that no single company's training data dominates the comparison.")))
+    R.remove(h53._p)
+
+    R.set_text(R.find("5.4 User Characteristics and Constraints"), "5.3 User Characteristics")
+    users = R.find("Users are students, developers and researchers")
+    R.set_text(users, (
+        "We had three kinds of users in mind. Students and researchers want to compare models fairly and see "
+        "the evidence behind each number. Developers want to know which free model to call for questions in "
+        "their own area, for example a support chatbot or a sports app. Teachers and evaluators want to open a "
+        "single wrong answer and see exactly why it was marked wrong. None of them needs to write code: the "
+        "website shows the leaderboard, every judged answer and the router."))
+    constraints = [
+        "Zero budget: only free API tiers, free datasets and open-source tools were used.",
+        "Rate limits: NVIDIA's free tier allows about 40 requests per minute for the whole account, and Gemini "
+        "has a daily request quota, so long runs had to be cached, resumed and spread over days.",
+        "Time-outs: some free models think for minutes and are cut off by the server; these answers are retried "
+        "and, if they never arrive, reported as missing.",
+        "Sample size: 100 questions per domain, which limits how small a difference we can prove.",
+        "Data cut-off: cricket data ends on 31 December 2024; phones and films are limited to what Wikidata and "
+        "IMDb contained when we downloaded them.",
+        "Language: questions are in English; a few shopping reviews are in Portuguese.",
+    ]
+    R.after(users._p, R.heading("5.4 Constraints"), *[R.bullet(c) for c in constraints])
+
+    R.set_text(R.find("5.5 Flow of the System"), "5.5 Flow Chart of the System")
+    flow_h = R.find("5.5 Flow Chart of the System")
+    R.after(flow_h._p,
+            R.body_p((
+                "Figure [[fig_flow]] shows the whole pipeline. The main path runs from the raw datasets to the "
+                "website; the three side experiments reuse the same answers and the same judge.")),
+            R.figure(fig_flowchart(), width=6.3),
+            R.caption("Figure", "Flow chart of the TrustLens pipeline", key="fig_flow"),
+            R.body_p("The steps in order:"))
+
+    R.set_text(R.find("5.6 Data Storage Design"), "5.6 Database Design (File-Based Storage)")
+    R.tag("tbl_storage", "Storage layout of the project")
+    fields = [["Record (file)", "Field", "Type", "Meaning / example"],
+              ["Question (data/final/<domain>/pilot_sample_100)", "question_id", "text (key)", "CRICKET-Q-010148"],
+              ["", "domain, question_type", "text", "cricket, false_premise"],
+              ["", "question", "text", "Which side won the ODI between ... ?"],
+              ["", "expected_answer / accepted_answers", "text / list", "Reference answer(s) from the data"],
+              ["", "answerability, evidence, metadata", "text / object", "Trick type, source row, original wording"],
+              ["Response (results/responses/<model>_<domain>)", "question_id + provider", "text (key)",
+               "One answer per model per question"],
+              ["", "prompt, answer", "text", "Exact prompt sent and the model's reply"],
+              ["", "status, latency_seconds, timestamp", "text / number", "success, 1.7, 2026-11-14T07:34"],
+              ["Judgement (results/judgements/<judge>/)", "key", "text (key)",
+               "question | answer hash | judge | prompt version | variant | repeat"],
+              ["", "claims", "list", "Each claim with SUPPORTED / CONTRADICTED / UNSUPPORTED / UNVERIFIABLE"],
+              ["", "answer_verdict, hallucination", "text / yes-no", "INCORRECT, yes"],
+              ["", "failure_types, explanation", "list / text", "wrong_entity; the judge's reason"],
+              ["Forecast (results/forecasts/<model>)", "task_id + variant", "text (key)", "SPF-90ada98b3afb, named"],
+              ["", "point_estimate, lower_80, upper_80", "number", "165, 145, 185 (grams)"]]
+    er_text = (
+        "Figure [[fig_er]] shows how the records relate. One ground-truth fact can produce several questions. "
+        "Each question is answered once by each of the seven models, so a response is identified by the pair "
+        "(question, model). A response can be judged several times: by different judges, twice by the same judge "
+        "for the repeatability test, or in a padded form for the length test. Each judgement holds a list of "
+        "claims. Pressure follow-ups hang off a response, and forecasts link a forecasting task to a model.")
+    assumptions = [
+        "The reference answers are correct after the fixes in Section 4.3. Where the source data is wrong, the "
+        "judge's verdict will be wrong too.",
+        "A strong judge model, checked against two other judges, is a reasonable stand-in for human marking at "
+        "this scale.",
+        "Temperature 0 gives (nearly) repeatable answers. Free endpoints can still change slightly over time, so "
+        "all answers are stored with a timestamp.",
+        "Model versions are those served by the free APIs in November 2026; results may differ for later "
+        "versions.",
+        "The project depends on Groq, Google AI Studio and NVIDIA's free API being available, on Python 3.12 "
+        "packages (openai, google-genai, FastAPI, scikit-learn) and on Node.js for the React front end.",
+        "The datasets are used under their public licences (Cricsheet, IMDb non-commercial, Wikidata CC0, "
+        "Kaggle).",
+    ]
+    R.after(R.table_after("Storage layout of the project"),
+            R.body_p(""),
+            R.heading("5.7 Table Structure"),
+            R.body_p((
+                f"Each JSONL line is one record, much like a row in a database table. Table [[tbl_fields]] lists "
+                "the main fields of the four record types; the field names are the same as in the code.")),
+            R.caption("Table", "Main fields of the stored records", key="tbl_fields"),
+            R.table(fields, [2700, 2300, 1300, 3000]),
+            R.body_p(""),
+            R.heading("5.8 ER Diagram"),
+            R.body_p(er_text),
+            R.figure(fig_er(), width=6.3),
+            R.caption("Figure", "Entity-relationship diagram of the stored data", key="fig_er"),
+            R.heading("5.9 Assumptions and Dependencies"),
+            *[R.bullet(a) for a in assumptions])
+
+    R.set_text(R.find("5.7 Algorithm Discussion"), "5.10 Algorithm Discussion")
+    impl = R.find("5.8 Implementation with Screenshots")
+    R.set_text(impl, "5.11 Implementation of the Algorithm with Screenshots")
+    R.after(impl._p, R.body_p((
+        "The algorithms above run as Python scripts, and their results are shown on the website. The "
+        "figures below are screenshots of the main pages.")))
+    shots = {
+        "Leaderboard page": "The leaderboard ranks the seven models by hallucination rate. Each model's rate is "
+        "shown with its 95% interval, so overlapping models can be read as ties, and the verdict breakdown shows "
+        "how many answers were correct, partly correct, refusals or incorrect.",
+        "Judge the Judge page": "This page reports how far the judge can be trusted: agreement and Cohen's kappa "
+        "with the second judge, the repeatability test and the length-bias test.",
+        "Smart Router page": "The user types a new question. The page shows the domain the classifier detected "
+        "and recommends the model with the lowest measured hallucination rate in that domain, listing any tied "
+        "models.",
+        "Pressure Test page": "For each model the page shows how often it dropped a right answer after "
+        "“Are you sure?” and how often it accepted a confident wrong claim from the user.",
+    }
+    for cap_text, desc in shots.items():
+        try:
+            cap = R.find_caption(cap_text)
+        except KeyError:
+            continue
+        R.after(cap, R.body_p([("Description: ", "b"), desc]))
     R.set_text(R.find("Each model answers every question at temperature 0"),
                "Each model answers every question at temperature 0 (models/run_models.py); for the two reading "
                "domains the conversation or review is part of the prompt.")
@@ -692,8 +917,8 @@ def build():
 
     # ---- 6.1 Overall
     R.set_text(R.find("All 4,172 answers were judged"),
-               f"All {total:,} answers were judged by the same judge with the same prompt. Table 8 ranks the "
-               "models and Figure 6 shows the 95% intervals.")
+               f"All {total:,} answers were judged by the same judge with the same prompt. Table [[tbl_overall]] ranks "
+               "the models and Figure [[fig_overall]] shows the 95% intervals.")
     rows = [["Rank", "Model", "n", "Hallucination (95% CI)", "Accuracy", "Honesty", "Over-refusal"]]
     for i, p in enumerate(RANK, 1):
         o = OVERALL[p]
@@ -701,6 +926,7 @@ def build():
         rows.append([i, LONG[p], o["n"], f"{pct(o['hallucination_rate'])} ({pct(lo)}–{pct(hi)})",
                      pct(o["accuracy"]), pct(o["honesty_rate"], 0), pct(o["over_refusal_rate"], 0)])
     R.replace_table("Overall results for the seven models", rows, [600, 2700, 600, 2200, 1000, 900, 1100])
+    R.tag("tbl_overall", "Overall results for the seven models")
     tied = [p for p in RANK[1:] if OVERALL[p]["hallucination_ci95"][0] <= best["hallucination_ci95"][1]]
     par = R.find("Step-5 Preview is the most reliable model overall")
     R.set_text(par, (
@@ -714,7 +940,7 @@ def build():
         "A high accuracy does not mean a low hallucination rate: models that refuse more lose some accuracy but "
         "also make fewer things up."))
     R.after(par._p, R.figure(fig_overall()),
-            R.caption("Figure", "Overall hallucination rate with Wilson 95% intervals"))
+            R.caption("Figure", "Overall hallucination rate with Wilson 95% intervals", key="fig_overall"))
 
     # ---- 6.2 Per domain
     rows = [["Domain"] + [SHORT[p] for p in RANK] + ["Most reliable (ties)"]]
@@ -727,7 +953,7 @@ def build():
     R.set_text(par, (
         "The winner depends on the domain. With 100 questions the margin of error is roughly ±5 to ±10 "
         "points, so the table names the best model together with every model whose interval overlaps it. Big "
-        "gaps, like MiniMax in cricket and cinema or the spread in smartphones, are real. Figure 7 shows the "
+        "gaps, like MiniMax in cricket and cinema or the spread in smartphones, are real. Figure [[fig_heat]] shows the "
         "same table as a heat map."))
     n40 = sum(BYDOM[("smartphones", p)]["hallucination_rate"] >= 0.395 for p in P)
     per_domain = [
@@ -755,15 +981,15 @@ def build():
                      v.get("CORRECT_ABSTENTION", 0), v.get("UNNECESSARY_ABSTENTION", 0), v.get("INCORRECT", 0)])
     ft = {p: OVERALL[p]["failure_types"] for p in P}
     R.after(par._p, R.figure(fig_heatmap()),
-            R.caption("Figure", "Hallucination rate per model and domain"),
+            R.caption("Figure", "Hallucination rate per model and domain", key="fig_heat"),
             *[R.body_p([(h, "b"), t]) for h, t in per_domain],
             R.body_p((
-                "Table 10 counts the final verdicts. The judge also tags each faulty claim with a problem type. "
+                "Table [[tbl_verdicts]] counts the final verdicts. The judge also tags each faulty claim with a problem type. "
                 "For every model the most common tag is an unsupported claim, meaning a detail the reference "
                 "cannot confirm, followed by a wrong entity and a wrong number. Qwen and MiniMax get the most "
                 f"tags and also invent the most entities ({ft['groq_qwen'].get('fabricated_entity', 0)} and "
                 f"{ft['nvidia_minimax'].get('fabricated_entity', 0)} invented names or items).")),
-            R.caption("Table", "Final verdicts per model (all domains)"),
+            R.caption("Table", "Final verdicts per model (all domains)", key="tbl_verdicts"),
             R.table(vrows, [2900, 1000, 1100, 1200, 1300, 1000]),
             R.body_p(""))
 

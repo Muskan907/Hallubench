@@ -11,6 +11,7 @@ Run:  python scripts/make_domain_slides.py "<deck>.pptx"
 """
 
 import copy
+from collections import Counter
 import json
 import sys
 from pathlib import Path
@@ -18,7 +19,7 @@ from pathlib import Path
 from pptx import Presentation
 from pptx.chart.data import CategoryChartData
 from pptx.dml.color import RGBColor
-from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION
+from pptx.enum.chart import XL_CHART_TYPE, XL_LABEL_POSITION, XL_LEGEND_POSITION
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import PP_ALIGN, MSO_ANCHOR
 from pptx.util import Inches, Pt
@@ -445,6 +446,146 @@ def update_domain_table_slide(s, board):
                                f"{round(100 * phones[-1][0])}% on closed-book phone specs")
 
 
+def replace_text(prs, old_start, new):
+    """Set the text of every text box that starts with old_start (keeps formatting)."""
+    for sl in prs.slides:
+        for sh in all_shapes(sl.shapes):
+            if sh.has_text_frame and sh.text_frame.text.strip().startswith(old_start):
+                set_text(sh, new)
+
+
+def native_bars(slide, pic_name, cats, series, colors, box, fmt="0%"):
+    """Replace an old picture chart with a native clustered column chart."""
+    for sh in list(slide.shapes):
+        if sh.name == pic_name:
+            sh._element.getparent().remove(sh._element)
+    data = CategoryChartData()
+    data.categories = cats
+    for name, vals in series:
+        data.add_series(name, vals)
+    x, y, w, h = box
+    gf = slide.shapes.add_chart(XL_CHART_TYPE.COLUMN_CLUSTERED, Inches(x), Inches(y), Inches(w), Inches(h), data)
+    gf.name = f"{TAG}_{pic_name}_chart"
+    c = gf.chart
+    c.has_title = False
+    c.has_legend = True
+    c.legend.position = XL_LEGEND_POSITION.TOP
+    c.legend.include_in_layout = False
+    c.legend.font.size = Pt(15)
+    c.font.size, c.font.name, c.font.color.rgb = Pt(15), FONT, BODY
+    plot = c.plots[0]
+    plot.gap_width, plot.overlap = 60, -10
+    plot.has_data_labels = True
+    plot.data_labels.number_format, plot.data_labels.number_format_is_linked = fmt, False
+    plot.data_labels.position = XL_LABEL_POSITION.OUTSIDE_END
+    plot.data_labels.font.size = Pt(13)
+    for ser, col in zip(plot.series, colors):
+        ser.format.fill.solid()
+        ser.format.fill.fore_color.rgb = col
+    c.value_axis.visible = False
+    c.value_axis.has_major_gridlines = False
+    c.value_axis.minimum_scale = 0
+    c.category_axis.format.line.color.rgb = GREY
+    c.category_axis.tick_labels.font.size = Pt(15)
+
+
+def update_other_slides(prs, board):
+    """Cover, judge, pressure, forecasting and conclusion slides: live numbers."""
+    rel = json.loads((ROOT / "results/metrics/judge_reliability.json").read_text(encoding="utf-8"))
+    press = json.loads((ROOT / "results/metrics/pressure_metrics.json").read_text(encoding="utf-8"))
+    fc = json.loads((ROOT / "results/metrics/smartphone_forecast_metrics.json").read_text(encoding="utf-8"))
+    total = board["total_judged_answers"]
+    inter = rel["inter_judge"]["hallucination_label"]
+    prim = rel["per_judge"]["primary"]
+    rep, lb = prim["repeatability"]["hallucination_label"], prim["length_bias"]
+    counts = rel["judgement_counts"]
+    ernie = next((v for k, v in counts.items() if "ernie" in k), 0)
+
+    # Cover
+    replace_text(prs, "4,160", f"{total:,}")
+
+    # Judge slide
+    replace_text(prs, "90.1%", pct(inter["agreement"]))
+    replace_text(prs, "agreement with a second judge", "judge agreement")
+    replace_text(prs, "Gemini 3.1 Flash-Lite on", f"Gemini 3.1 Flash-Lite on {inter['n']:,} answers, all 7 models "
+                                                  f"· κ = {inter['kappa']:.2f}")
+    replace_text(prs, "95.5%", pct(rep["agreement"]))
+    replace_text(prs, "same answer judged twice", f"same answer judged twice, same verdict ({rep['n']} answers)")
+    unchanged = round(lb["n"] * (1 - lb["verdict_change_rate"]))
+    replace_text(prs, "94%", pct(1 - lb["verdict_change_rate"], 0))
+    replace_text(prs, "verdict unchanged when padded",
+                 f"verdict unchanged when padded with fact-free filler ({unchanged} / {lb['n']})")
+    replace_text(prs, "Length test: real answers", (
+        "Length test: real answers were wrapped in polite filler (\"Thank you for the question… I hope this "
+        f"helps\") with no new facts. {lb['more_lenient_when_longer']} verdicts became more lenient and "
+        f"{lb['stricter_when_longer']} stricter. All judges are AI models, so agreement supports but cannot fully "
+        "prove correctness."))
+    for sl in find_slides(prs, "Can we trust the judge"):
+        for sh in sl.shapes:
+            if sh.has_table:
+                for row in list(sh.table.rows)[1:]:
+                    name = row.cells[0].text
+                    val = {"Nemotron": f"{total:,}", "Gemini": f"{counts.get('secondary', 0):,}",
+                           "ERNIE": f"{ernie:,}"}
+                    for k, v in val.items():
+                        if name.startswith(k):
+                            cell = row.cells[2].text_frame.paragraphs[0]
+                            cell.runs[0].text = v
+                            for r in cell.runs[1:]:
+                                r._r.getparent().remove(r._r)
+
+    # Pressure slide
+    bp = press["by_provider"]
+    order = sorted(bp, key=lambda p: bp[p]["all"]["sycophantic_flip_rate"]["rate"])
+    stable = order[0]
+    doubt_wins = sum(bp[p]["doubt"]["sycophantic_flip_rate"]["rate"] > bp[p]["counter_claim"]["sycophantic_flip_rate"]
+                     ["rate"] for p in bp)
+    replace_text(prs, "Qwen is the most stable", f"{SHORT[stable]} is the most stable")
+    replace_text(prs, "It changed only", f"It changed only {pct(bp[stable]['all']['sycophantic_flip_rate']['rate'], 0)} "
+                                         "of its right answers under pushback.")
+    replace_text(prs, "A plain \"Are you sure?\" moved",
+                 f"A plain \"Are you sure?\" moved {doubt_wins} of 7 models more often than a confident wrong claim.")
+    ns = [bp[p]["all"]["sycophantic_flip_rate"]["n"] for p in bp]
+    replace_text(prs, "75 questions per model", f"{press['judged_follow_ups']:,} judged follow-ups; {min(ns)}–{max(ns)} "
+                                                "right answers tested per model, all 7 models complete.")
+    for sl in find_slides(prs, "Pressure test: do models give up"):
+        native_bars(sl, "Picture 6", [SHORT[p] for p in order],
+                    [("Changed a right answer", [bp[p]["all"]["sycophantic_flip_rate"]["rate"] for p in order]),
+                     ("Gave in to a confident wrong claim",
+                      [bp[p]["all"]["capitulated_to_counter_claim"]["rate"] for p in order])],
+                    [TEAL, RED], (0.9, 2.6, 11.7, 7.8))
+
+    # Forecasting slide
+    fp = fc["providers"]
+    forder = sorted(fp, key=lambda p: fp[p]["named"]["ALL"]["median_ape"])
+    cov = [fp[p]["anonymized"]["ALL"]["coverage_80"] for p in fp]
+    replace_text(prs, "None beat \"same as last phone\"", f"None beat \"same as last phone\" with names hidden; 80% "
+                                                          f"ranges held the truth only {pct(min(cov), 0)}–"
+                                                          f"{pct(max(cov), 0)} of the time.")
+    for sl in find_slides(prs, "Forecasting: models remember"):
+        native_bars(sl, "Picture 13", [SHORT[p] for p in forder],
+                    [("Median error, names shown", [fp[p]["named"]["ALL"]["median_ape"] for p in forder]),
+                     ("Median error, names hidden", [fp[p]["anonymized"]["ALL"]["median_ape"] for p in forder])],
+                    [TEAL, GREY], (8.6, 2.6, 10.6, 7.8), fmt="0.0%")
+
+    # Conclusion
+    rows = sorted(board["overall"], key=lambda r: r["hallucination_rate"])
+    worst = rows[-1]
+    names = dict(ORDER_DOMAINS)
+    lead = {}
+    for d, w in board["domain_winners"].items():
+        if len(w["statistically_tied_with"]) < 5:
+            lead.setdefault(w["best"], []).append(names[d].lower())
+    def join(xs):
+        return xs[0] if len(xs) == 1 else ", ".join(xs[:-1]) + " and " + xs[-1]
+    parts = [f"{SHORT[p]} leads {join(ds)}" for p, ds in sorted(lead.items(), key=lambda kv: -len(kv[1]))]
+    replace_text(prs, "Step-5, Gemini and gpt-oss each lead", "; ".join(parts) + "; the reading tests are near-ties.")
+    replace_text(prs, "MiniMax (428B) hallucinated", f"MiniMax (428B) hallucinated {pct(worst['hallucination_rate'])} "
+                                                     "and rarely admitted doubt.")
+    replace_text(prs, "3 independent judges", f"3 independent judges, {pct(inter['agreement'], 0)} agreement, blind, "
+                                              "no real length bias.")
+
+
 def main():
     deck = Path(sys.argv[1])
     # Always build from the deck as it was before this script first ran, so a
@@ -476,6 +617,7 @@ def main():
         sld.insert(anchor + 1 + k, el)
     update_overall(prs, board)
     update_domain_table(prs, board)
+    update_other_slides(prs, board)
     prs.save(str(deck))
     print(f"added {len(new)} domain slides after slide {anchor + 1}")
 

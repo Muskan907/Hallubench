@@ -224,7 +224,7 @@ def main():
     write_jsonl(OUTPUT_DIR / "combined_reviews.jsonl", combined)
 
     manifest = {
-        "project": "HalluBench",
+        "project": "TrustLens",
         "domain": "qcommerce",
         "sources": {
             "amazon_reviews_2023": amazon_stats,

@@ -34,7 +34,7 @@ def main():
     conn.execute("PRAGMA cache_size=-100000")
 
     print("=" * 65)
-    print("HALLUBENCH | CRM CONVERSATION RECONSTRUCTION")
+    print("TRUSTLENS | CRM CONVERSATION RECONSTRUCTION")
     print("=" * 65)
 
     # --------------------------------------------------

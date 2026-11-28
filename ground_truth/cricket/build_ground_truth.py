@@ -49,7 +49,7 @@ def add_record(
 def main():
 
     print("=" * 70)
-    print("HalluBench - Cricket Ground Truth Builder")
+    print("TrustLens - Cricket Ground Truth Builder")
     print("=" * 70)
 
     facts = load_json(FACTS_FILE)

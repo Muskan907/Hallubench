@@ -113,7 +113,7 @@ def classify_conversation(conversation):
 
 def main():
     print("=" * 65)
-    print("HALLUBENCH | CRM ISSUE CLASSIFICATION")
+    print("TRUSTLENS | CRM ISSUE CLASSIFICATION")
     print("=" * 65)
 
     if not INPUT_FILE.exists():

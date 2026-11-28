@@ -5,7 +5,7 @@ base = Path("data/processed/crm")
 file = base / "conversations.jsonl"
 
 print("=" * 65)
-print("HALLUBENCH | CRM CONVERSATION VALIDATION")
+print("TRUSTLENS | CRM CONVERSATION VALIDATION")
 print("=" * 65)
 
 total = 0

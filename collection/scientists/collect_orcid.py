@@ -30,7 +30,7 @@ session.mount("https://", adapter)
 
 HEADERS = {
     "Accept": "application/json",
-    "User-Agent": "HalluBench/1.0"
+    "User-Agent": "TrustLens/1.0"
 }
 
 

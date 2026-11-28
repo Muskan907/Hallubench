@@ -15,7 +15,7 @@ BATCH_SIZE = 50
 
 session = requests.Session()
 session.headers.update({
-    "User-Agent": "HalluBench/1.0 (scientific research benchmark)"
+    "User-Agent": "TrustLens/1.0 (scientific research benchmark)"
 })
 
 

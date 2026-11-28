@@ -11,7 +11,7 @@ REPORT = ROOT / "data/final/crm/pilot_validation.json"
 
 def main():
     print("=" * 65)
-    print("HALLUBENCH | CRM PILOT VALIDATION")
+    print("TRUSTLENS | CRM PILOT VALIDATION")
     print("=" * 65)
 
     with PILOT.open("r", encoding="utf-8") as f:

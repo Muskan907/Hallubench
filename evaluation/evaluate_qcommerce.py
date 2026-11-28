@@ -307,7 +307,7 @@ def calculate_qcommerce_metrics(verdicts):
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Evaluate Q-Commerce HalluBench responses."
+        description="Evaluate Q-Commerce TrustLens responses."
     )
 
     parser.add_argument("--provider", required=True)
@@ -341,7 +341,7 @@ def main():
         row["ground_truth_id"]: row for row in ground_truth_records
     }
 
-    print("\nHALLUBENCH Q-COMMERCE EVALUATION")
+    print("\nTRUSTLENS Q-COMMERCE EVALUATION")
     print("=" * 52)
     print("Provider:", provider)
     print("Questions:", len(questions))

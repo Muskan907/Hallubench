@@ -31,7 +31,7 @@ def load_json(path):
 def main():
 
     print("=" * 60)
-    print("HalluBench - Cricket Player Statistics")
+    print("TrustLens - Cricket Player Statistics")
     print("=" * 60)
 
     records = load_json(INPUT_FILE)

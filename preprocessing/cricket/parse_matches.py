@@ -24,7 +24,7 @@ def normalize_date(value):
 def main():
 
     print("=" * 60)
-    print("HalluBench - Cricket Match Parser")
+    print("TrustLens - Cricket Match Parser")
     print("=" * 60)
 
     files = sorted(RAW_DIR.glob("*.json"))

@@ -133,7 +133,7 @@ def synthetic_name(i):
 
 def main():
     print("=" * 75)
-    print("HalluBench - Cricket Question Generator")
+    print("TrustLens - Cricket Question Generator")
     print("=" * 75)
 
     ground_truth = load_json(GROUND_TRUTH_FILE)
@@ -919,7 +919,7 @@ def main():
 
     print()
     print("=" * 75)
-    print("HalluBench QUESTION GENERATION COMPLETE")
+    print("TrustLens QUESTION GENERATION COMPLETE")
     print("=" * 75)
     print(f"Total questions: {len(questions):,}")
 

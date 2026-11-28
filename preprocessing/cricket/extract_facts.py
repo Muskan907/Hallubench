@@ -30,7 +30,7 @@ def load_json(path):
 def main():
 
     print("=" * 60)
-    print("HalluBench - Cricket Fact Extraction")
+    print("TrustLens - Cricket Fact Extraction")
     print("=" * 60)
 
     matches = load_json(MATCHES_FILE)

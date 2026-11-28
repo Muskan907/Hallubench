@@ -1,6 +1,6 @@
-# Temporal-HalluBench
+# TrustLens
 
-Temporal-HalluBench is a research benchmark for evaluating hallucinations,
+TrustLens is a research benchmark for evaluating hallucinations,
 factual reliability, temporal reasoning, and forecasting ability of Large
 Language Models (LLMs).
 

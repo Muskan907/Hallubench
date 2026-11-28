@@ -11,7 +11,7 @@ SUMMARY_FILE = ROOT / "data/final/crm/ground_truth_summary.json"
 
 def main():
     print("=" * 65)
-    print("HALLUBENCH | CRM GROUND TRUTH GENERATION")
+    print("TRUSTLENS | CRM GROUND TRUTH GENERATION")
     print("=" * 65)
 
     if not INPUT_FILE.exists():

@@ -45,7 +45,7 @@ def collect(dry_run=True):
         response = requests.get(
             API_URL,
             params=params,
-            headers={"User-Agent": "HalluBench-Scientists/1.0"},
+            headers={"User-Agent": "TrustLens-Scientists/1.0"},
             timeout=60
         )
 

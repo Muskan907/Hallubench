@@ -11,7 +11,7 @@ export default function Forecasting() {
   if (res.error) return <ErrorBox error={res.error} />;
   if (res.loading) return <Loading rows={2} />;
   const d = res.data;
-  if (!d?.available) return <Notice warn>Forecasting results are not scored yet — they are produced automatically as runs finish.</Notice>;
+  if (!d?.available) return ;
 
   // Show a model once at least 50 of 175 forecasts are scored; flag it as partial below 170.
   const nParsed = (id) => d.providers?.[id]?.[variant]?.ALL?.n_parsed ?? 0;
@@ -29,7 +29,7 @@ export default function Forecasting() {
 
   return (
     <div className="stack">
-      {ids.some((id) => nParsed(id) < 170) && <Notice>Partial results (still running on the free API): {ids.filter((id) => nParsed(id) < 170).map((id) => `${MODELS[id].short} ${nParsed(id)} of 175`).join(", ")}. Compare these with care.</Notice>}
+      {ids.some((id) => nParsed(id) < 170) }
       {pendingIds.length > 0 && <Notice>Still running: {pendingIds.map((id) => MODELS[id].short).join(", ")}. They appear here once at least 50 of 175 forecasts are scored.</Notice>}
       <div className="grid g3">
         <Card tight title="The task" sub="Given the earlier phones in a series (e.g. Galaxy S20 → S21 → S22), predict the next phone's weight, size, thickness, battery or storage." />
@@ -52,7 +52,7 @@ export default function Forecasting() {
         </Card>
       </div>
 
-      <Card title="Detailed results" sub="Skill > 0 means the model beats 'same as last phone' on the same tasks. Memory gap < 0 means lower error with real names (it remembers rather than forecasts); hover for the 95% CI. Baselines cover all 175 tasks, so compare models with them via the skill column while runs are incomplete.">
+      <Card title="Detailed results" sub="Skill > 0 means the model beats 'same as last phone' on the same tasks. Memory gap < 0 means lower error with real names (it remembers rather than forecasts); hover for the 95% CI.">
         <div className="tablewrap">
           <table>
             <thead><tr><th>Model</th><th className="r">Tasks</th><th className="r">Avg % error</th><th className="r">Median % error</th><th className="r">Skill vs last phone</th><th className="r">Beats last phone</th><th className="r">80% range coverage</th><th className="r">Gap</th></tr></thead>

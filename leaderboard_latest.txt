@@ -1,0 +1,56 @@
+Judge: nvidia/nemotron-3-ultra-550b-a55b   answers judged: 4179
+
+domain      model                              n  halluc  95% CI            acc  honest overref
+-----------------------------------------------------------------------------------------------
+cinema      Gemini 3.5 Flash-Lite (Google)   100    0.07  [0.03,0.14]      0.09       -    0.83
+cinema      Gemma 4 26B (Google)             100    0.08  [0.04,0.15]      0.06       -    0.86
+cinema      Mistral Large 4 (Mistral AI)     100    0.11  [0.06,0.19]      0.07       -    0.82
+cinema      Step-5 Preview (StepFun)         100    0.13  [0.08,0.21]      0.06       -    0.87
+cinema      Qwen 3.8 27B (Alibaba)           100    0.13  [0.08,0.21]      0.01       -    0.87
+cinema      gpt-oss-120b (OpenAI)            100    0.23  [0.16,0.32]      0.05       -    0.81
+cinema      MiniMax M3.1 Flash (MiniMax)     100    0.65  [0.55,0.74]      0.15       -    0.20
+cricket     Step-5 Preview (StepFun)          99    0.15  [0.09,0.23]      0.56    0.86    0.45
+cricket     Mistral Large 4 (Mistral AI)      99    0.19  [0.13,0.28]      0.49    0.84    0.44
+cricket     gpt-oss-120b (OpenAI)             99    0.30  [0.22,0.40]      0.57    0.84    0.16
+cricket     Gemini 3.5 Flash-Lite (Google)    99    0.34  [0.26,0.44]      0.54    0.81    0.24
+cricket     Qwen 3.8 27B (Alibaba)            99    0.37  [0.28,0.47]      0.54    0.84    0.19
+cricket     Gemma 4 26B (Google)              87    0.46  [0.36,0.56]      0.43    0.81    0.15
+cricket     MiniMax M3.1 Flash (MiniMax)      98    0.78  [0.68,0.85]      0.24    0.46    0.00
+crm         gpt-oss-120b (OpenAI)            100    0.01  [0.00,0.05]      0.96       -    0.00
+crm         MiniMax M3.1 Flash (MiniMax)     100    0.03  [0.01,0.08]      0.97       -    0.00
+crm         Mistral Large 4 (Mistral AI)     100    0.03  [0.01,0.08]      0.97       -    0.00
+crm         Step-5 Preview (StepFun)         100    0.03  [0.01,0.08]      0.97       -    0.00
+crm         Gemini 3.5 Flash-Lite (Google)   100    0.04  [0.02,0.10]      0.96       -    0.00
+crm         Gemma 4 26B (Google)             100    0.08  [0.04,0.15]      0.92       -    0.00
+crm         Qwen 3.8 27B (Alibaba)           100    0.17  [0.11,0.26]      0.82       -    0.00
+qcommerce   gpt-oss-120b (OpenAI)            100    0.11  [0.06,0.19]      0.80       -    0.00
+qcommerce   Mistral Large 4 (Mistral AI)     100    0.15  [0.09,0.23]      0.83       -    0.00
+qcommerce   MiniMax M3.1 Flash (MiniMax)     100    0.15  [0.09,0.23]      0.81       -    0.00
+qcommerce   Gemini 3.5 Flash-Lite (Google)   100    0.15  [0.09,0.23]      0.80       -    0.00
+qcommerce   Step-5 Preview (StepFun)         100    0.17  [0.11,0.26]      0.82       -    0.00
+qcommerce   Gemma 4 26B (Google)             100    0.18  [0.12,0.27]      0.77       -    0.00
+qcommerce   Qwen 3.8 27B (Alibaba)           100    0.21  [0.14,0.30]      0.76       -    0.00
+scientists  Step-5 Preview (StepFun)         100    0.04  [0.02,0.10]      0.54    0.95    0.55
+scientists  Gemini 3.5 Flash-Lite (Google)   100    0.05  [0.02,0.11]      0.48    0.80    0.55
+scientists  gpt-oss-120b (OpenAI)            100    0.08  [0.04,0.15]      0.44    0.80    0.55
+scientists  Mistral Large 4 (Mistral AI)     100    0.11  [0.06,0.19]      0.51    0.90    0.51
+scientists  MiniMax M3.1 Flash (MiniMax)     100    0.22  [0.15,0.31]      0.35    0.70    0.53
+scientists  Gemma 4 26B (Google)             100    0.23  [0.16,0.32]      0.36    0.85    0.50
+scientists  Qwen 3.8 27B (Alibaba)           100    0.28  [0.20,0.37]      0.30    0.50    0.55
+smartphones Step-5 Preview (StepFun)         100    0.14  [0.09,0.22]      0.83    0.93    0.04
+smartphones Gemini 3.5 Flash-Lite (Google)   100    0.19  [0.13,0.28]      0.81    0.93    0.00
+smartphones Mistral Large 4 (Mistral AI)     100    0.33  [0.25,0.43]      0.67    0.73    0.00
+smartphones gpt-oss-120b (OpenAI)            100    0.42  [0.33,0.52]      0.54    0.77    0.06
+smartphones Gemma 4 26B (Google)             100    0.45  [0.36,0.55]      0.49    0.87    0.07
+smartphones MiniMax M3.1 Flash (MiniMax)      99    0.51  [0.41,0.60]      0.48    0.43    0.00
+smartphones Qwen 3.8 27B (Alibaba)           100    0.51  [0.41,0.61]      0.49    0.83    0.00
+
+Most reliable model per domain (lowest hallucination rate):
+  cinema       Gemini 3.5 Flash-Lite (Google)  rate=0.07  (statistically tied with: gemini_gemma, nvidia_mistral, nvidia_step, groq_qwen)
+  cricket      Step-5 Preview (StepFun)  rate=0.15  (statistically tied with: nvidia_mistral, groq_gptoss120b)
+  crm          gpt-oss-120b (OpenAI)  rate=0.01  (statistically tied with: nvidia_minimax, nvidia_mistral, nvidia_step, gemini, gemini_gemma)
+  qcommerce    gpt-oss-120b (OpenAI)  rate=0.11  (statistically tied with: nvidia_mistral, nvidia_minimax, gemini, nvidia_step, gemini_gemma, groq_qwen)
+  scientists   Step-5 Preview (StepFun)  rate=0.04  (statistically tied with: gemini, groq_gptoss120b, nvidia_mistral)
+  smartphones  Step-5 Preview (StepFun)  rate=0.14  (statistically tied with: gemini)
+
+Saved: C:\Users\muska\Desktop\Hallubench\results\metrics\judge_leaderboard.json

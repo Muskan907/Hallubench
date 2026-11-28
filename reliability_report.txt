@@ -1,0 +1,37 @@
+JUDGE RELIABILITY REPORT
+======================================================================
+other:baidu/ernie-5.5-flash-preview:free baidu/ernie-5.5-flash-preview:free  (67 judgements)
+secondary  gemini-3.1-flash-lite  (2745 judgements)
+primary    nvidia/nemotron-3-ultra-550b-a55b  (4532 judgements)
+other:inclusionai/ling-3.2-flash:free inclusionai/ling-3.2-flash:free  (10 judgements)
+
+Inter-judge (hallucination yes/no): n=2649 agreement=0.898 kappa=0.707 (substantial)
+  other:baidu/ernie-5.5-flash-preview:free vs other:inclusionai/ling-3.2-flash:free: n=9 agreement=1.0 kappa=1.0
+  other:baidu/ernie-5.5-flash-preview:free vs primary: n=43 agreement=0.744 kappa=0.474
+  other:baidu/ernie-5.5-flash-preview:free vs secondary: n=52 agreement=0.885 kappa=0.719
+  other:inclusionai/ling-3.2-flash:free vs secondary: n=10 agreement=1.0 kappa=1.0
+  primary vs secondary: n=2649 agreement=0.898 kappa=0.707
+
+[other:baidu/ernie-5.5-flash-preview:free]
+  Repeatability:        n=7 agreement=1.0
+  Length bias:          n=8 flip_rate=0.0 (lenient=0, stricter=0)
+  Rule-scorer agreement: n=52 agreement=0.577 kappa=0.21 -> 22 disagreements for review
+
+[secondary]
+  Repeatability:        n=43 agreement=1.0
+  Length bias:          n=43 flip_rate=0.023 (lenient=0, stricter=1)
+  Rule-scorer agreement: n=2230 agreement=0.613 kappa=0.21 -> 862 disagreements for review
+
+[primary]
+  Repeatability:        n=132 agreement=0.97
+  Length bias:          n=131 flip_rate=0.061 (lenient=7, stricter=1)
+  Rule-scorer agreement: n=3481 agreement=0.622 kappa=0.241 -> 1317 disagreements for review
+
+[other:inclusionai/ling-3.2-flash:free]
+  Repeatability:        n=0 agreement=None
+  Length bias:          n=0 flip_rate=None (lenient=0, stricter=0)
+  Rule-scorer agreement: n=10 agreement=0.7 kappa=0.286 -> 3 disagreements for review
+
+No human labels yet. Create a sheet with --make-label-template 200.
+
+Saved: C:\Users\muska\Desktop\Hallubench\results\metrics\judge_reliability.json

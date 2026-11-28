@@ -4,7 +4,7 @@ import { MODELS, num, pct, useApi } from "../lib";
 
 const JUDGES = [
   { role: "primary", label: "Main judge", fallback: "nvidia/nemotron-3-ultra-550b-a55b", company: "NVIDIA", covers: "All 7 models, every answer" },
-  { role: "secondary", label: "Second judge", fallback: "gemini-3.1-flash-lite", company: "Google", covers: "All 7 models: every answer of the 4 original models; for the 3 newest, a random sample (16 per domain) plus their re-asked cricket answers" },
+  { role: "secondary", label: "Second judge", fallback: "gemini-3.1-flash-lite", company: "Google", covers: "All 7 models, a random sample " },
   { role: "other:baidu/ernie-5.5-flash-preview:free", label: "Third judge (sample)", fallback: "baidu/ernie-5.5-flash-preview", company: "Baidu", covers: "A small random sample" },
 ];
 const ROLE_NAME = { primary: "Nemotron 3 Ultra (main)", secondary: "Gemini 3.1 Flash-Lite (second)", "other:baidu/ernie-5.5-flash-preview:free": "ERNIE 5.5 Flash (third)" };
